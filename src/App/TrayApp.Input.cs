@@ -1,0 +1,341 @@
+// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace MyGKeys
+{
+    partial class TrayApp
+    {
+        // ---------------- Keyboard hook (normal keys) ----------------
+        static int CurrentMods()
+        {
+            int m = 0;
+            if ((GetAsyncKeyState(0x11) & 0x8000) != 0) m |= MOD_CTRL;
+            if ((GetAsyncKeyState(0x12) & 0x8000) != 0) m |= MOD_ALT;
+            if ((GetAsyncKeyState(0x10) & 0x8000) != 0) m |= MOD_SHIFT;
+            if ((GetAsyncKeyState(0x5B) & 0x8000) != 0 || (GetAsyncKeyState(0x5C) & 0x8000) != 0) m |= MOD_WIN;
+            return m;
+        }
+
+        static string ModsText(int m)
+        {
+            string s = "";
+            if ((m & MOD_CTRL) != 0) s += "Ctrl+";
+            if ((m & MOD_ALT) != 0) s += "Alt+";
+            if ((m & MOD_SHIFT) != 0) s += "Shift+";
+            if ((m & MOD_WIN) != 0) s += "Win+";
+            return s;
+        }
+
+        static bool IsModifierVk(uint vk)
+        {
+            return vk == 0x10 || vk == 0x11 || vk == 0x12 || (vk >= 0xA0 && vk <= 0xA5) || vk == 0x5B || vk == 0x5C;
+        }
+
+        IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode >= 0)
+            {
+                try
+                {
+                    KBDLLHOOKSTRUCT k = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
+                    bool injected = (k.flags & 0x10) != 0;
+                    int msg = wParam.ToInt32();
+                    bool down = msg == 0x100 || msg == 0x104;
+                    bool up = msg == 0x101 || msg == 0x105;
+
+                    if (!injected && recState == 2)
+                    {
+                        RecordKey(k.vkCode, down, up);   // macro recording: record and let the key through
+                        return CallNextHookEx(hook, nCode, wParam, lParam);
+                    }
+
+                    if (!injected)
+                    {
+                        if (up && swallowed.Contains(k.vkCode))
+                        {
+                            swallowed.Remove(k.vkCode);
+                            return (IntPtr)1;
+                        }
+                        if (down)
+                        {
+                            if (swallowed.Contains(k.vkCode)) return (IntPtr)1; // auto-repeat
+
+                            if (learn)
+                            {
+                                if (!IsModifierVk(k.vkCode))
+                                    Log("KEY    " + ModsText(CurrentMods()) + ((Keys)k.vkCode).ToString() + "   (vk" + k.vkCode + ", scan 0x" + k.scanCode.ToString("X2") + ")");
+                            }
+                            else
+                            {
+                                Action act;
+                                if (LookupVk(CurrentMods(), (int)k.vkCode, out act))
+                                {
+                                    swallowed.Add(k.vkCode);
+                                    RunAsync(act);
+                                    return (IntPtr)1;
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+            return CallNextHookEx(hook, nCode, wParam, lParam);
+        }
+
+        void RunAsync(Action act)
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { act(); }
+                catch (Exception ex) { Tip(ex.Message); }
+            });
+        }
+
+        // ---------------- Raw input (G-keys) ----------------
+        DevInfo GetDev(IntPtr h)
+        {
+            DevInfo d;
+            if (devCache.TryGetValue(h, out d)) return d;
+            d = new DevInfo();
+
+            uint n = 0;
+            GetRawInputDeviceInfo(h, RIDI_DEVICENAME, IntPtr.Zero, ref n);
+            if (n > 0)
+            {
+                IntPtr p = Marshal.AllocHGlobal((int)n * 2 + 4);
+                try
+                {
+                    uint n2 = n;
+                    if (GetRawInputDeviceInfo(h, RIDI_DEVICENAME, p, ref n2) != uint.MaxValue)
+                        d.Name = Marshal.PtrToStringUni(p) ?? "";
+                }
+                finally { Marshal.FreeHGlobal(p); }
+            }
+            d.Logitech = d.Name.ToUpperInvariant().Contains("VID_046D");
+
+            IntPtr q = Marshal.AllocHGlobal(64);
+            try
+            {
+                Marshal.WriteInt32(q, 0, 32);
+                uint s = 32;
+                if (GetRawInputDeviceInfo(h, RIDI_DEVICEINFO, q, ref s) != uint.MaxValue)
+                {
+                    d.Type = Marshal.ReadInt32(q, 4);
+                    if (d.Type == 2)
+                    {
+                        d.Page = (ushort)Marshal.ReadInt16(q, 8 + 12);
+                        d.Usage = (ushort)Marshal.ReadInt16(q, 8 + 14);
+                    }
+                }
+            }
+            finally { Marshal.FreeHGlobal(q); }
+
+            devCache[h] = d;
+            return d;
+        }
+
+        List<DevInfo> LogitechDevices()
+        {
+            List<DevInfo> result = new List<DevInfo>();
+            uint count = 0;
+            int size = Marshal.SizeOf(typeof(RAWINPUTDEVICELIST));
+            GetRawInputDeviceList(null, ref count, (uint)size);
+            if (count == 0) return result;
+            RAWINPUTDEVICELIST[] list = new RAWINPUTDEVICELIST[count];
+            uint got = GetRawInputDeviceList(list, ref count, (uint)size);
+            if (got == uint.MaxValue) return result;
+            for (int i = 0; i < got; i++)
+            {
+                DevInfo d = GetDev(list[i].hDevice);
+                if (d.Logitech) result.Add(d);
+            }
+            return result;
+        }
+
+        void RegisterDevices()
+        {
+            devCache.Clear();
+            prevReports.Clear();
+            regLog.Clear();
+            HashSet<int> seen = new HashSet<int>();
+
+            // usage 0 = "whole usage page" (needs the PAGEONLY flag, otherwise Windows rejects it)
+            Action<int, int> add = delegate(int page, int usage)
+            {
+                int key = page * 65536 + usage;
+                if (seen.Contains(key)) return;
+                seen.Add(key);
+                RAWINPUTDEVICE[] r = new RAWINPUTDEVICE[1];
+                r[0].usUsagePage = (ushort)page;
+                r[0].usUsage = (ushort)usage;
+                r[0].dwFlags = RIDEV_INPUTSINK | (usage == 0 ? RIDEV_PAGEONLY : 0);
+                r[0].hwndTarget = rawWindow.Handle;
+                bool ok = RegisterRawInputDevices(r, 1, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)));
+                regLog.Add("Register page 0x" + page.ToString("X4") + " usage 0x" + usage.ToString("X2") +
+                    (ok ? ": ok" : ": FAILED, error " + Marshal.GetLastWin32Error()));
+            };
+
+            add(1, 6); // keyboards (diagnostics / unknown scan codes)
+            foreach (DevInfo d in LogitechDevices())
+            {
+                if (d.Type != 2) continue;
+                if (d.Page == 1) { if (d.Usage != 2 && d.Usage != 6) add(1, d.Usage); }
+                else add(d.Page, 0); // whole vendor page, e.g. 0xFF00
+            }
+        }
+
+        void OnRawInput(IntPtr hRaw)
+        {
+            uint hs = (uint)Marshal.SizeOf(typeof(RAWINPUTHEADER));
+            uint size = 0;
+            if (GetRawInputData(hRaw, RID_INPUT, IntPtr.Zero, ref size, hs) != 0 || size == 0) return;
+            IntPtr buf = Marshal.AllocHGlobal((int)size);
+            try
+            {
+                if (GetRawInputData(hRaw, RID_INPUT, buf, ref size, hs) == uint.MaxValue) return;
+                RAWINPUTHEADER h = (RAWINPUTHEADER)Marshal.PtrToStructure(buf, typeof(RAWINPUTHEADER));
+                int hdr = (int)hs;
+                DevInfo dev = GetDev(h.hDevice);
+                if (!dev.Logitech) return;
+
+                if (h.dwType == 2) // HID
+                {
+                    int sizeHid = Marshal.ReadInt32(buf, hdr);
+                    int count = Marshal.ReadInt32(buf, hdr + 4);
+                    if (sizeHid <= 0 || count <= 0) return;
+                    for (int i = 0; i < count; i++)
+                    {
+                        byte[] rep = new byte[sizeHid];
+                        Marshal.Copy(new IntPtr(buf.ToInt64() + hdr + 8 + i * sizeHid), rep, 0, sizeHid);
+                        HandleReport(dev, h.hDevice, rep);
+                    }
+                }
+                else if (h.dwType == 1) // keyboard
+                {
+                    int make = (ushort)Marshal.ReadInt16(buf, hdr);
+                    int flags = (ushort)Marshal.ReadInt16(buf, hdr + 2);
+                    int vkey = (ushort)Marshal.ReadInt16(buf, hdr + 6);
+                    bool brk = (flags & 1) != 0;
+                    if (learn) Log("RAWKEY " + (brk ? "up   " : "down ") + "scan 0x" + make.ToString("X2") + ", vkey " + vkey);
+                    if (!brk && (vkey == 0xFF || vkey == 0)) HandleDeviceEvent("RAWKEY:" + make.ToString("X2"), dev);
+                }
+            }
+            finally { Marshal.FreeHGlobal(buf); }
+        }
+
+        void HandleReport(DevInfo dev, IntPtr hDevice, byte[] rep)
+        {
+            string stateKey = hDevice.ToInt64() + ":" + rep[0];
+            byte[] old;
+            if (!prevReports.TryGetValue(stateKey, out old) || old.Length != rep.Length) old = new byte[rep.Length];
+            prevReports[stateKey] = rep;
+
+            // every bit that went from 0 to 1 is a "pressed" event: HID<reportId>:<byte>.<bit>
+            List<string> rising = new List<string>();
+            for (int i = 1; i < rep.Length; i++)
+            {
+                int r = rep[i] & ~old[i];
+                for (int b = 0; b < 8; b++)
+                    if (((r >> b) & 1) != 0) rising.Add("HID" + rep[0] + ":" + i + "." + b);
+            }
+
+            if (learn)
+            {
+                bool anySet = false;
+                for (int i = 1; i < rep.Length; i++) if (rep[i] != 0) anySet = true;
+                Log("HID    page 0x" + dev.Page.ToString("X4") + " usage 0x" + dev.Usage.ToString("X2") +
+                    "  report " + BitConverter.ToString(rep).Replace("-", " ") +
+                    (rising.Count > 0 ? "   -> " + string.Join(" | ", NamedBits(rising).ToArray())
+                                      : (anySet ? "   (no new bits, but bits still set)" : "   (release)")));
+            }
+            if (rising.Count == 0) return;
+
+            if (devListener != null)
+            {
+                lastEventDevice = DeviceKey(dev);
+                devListener(rising);
+                return;
+            }
+            if (gNoise.Count > 0) rising.RemoveAll(delegate(string x) { return gNoise.Contains(x); });
+            foreach (string id in rising) HandleDeviceEvent(id, dev);
+        }
+
+        void HandleDeviceEvent(string id, DevInfo dev)
+        {
+            if (devListener != null)
+            {
+                lastEventDevice = DeviceKey(dev);
+                List<string> one = new List<string>();
+                one.Add(id);
+                devListener(one);
+                return;
+            }
+            if (learn) return;
+            if (dev != null && !string.IsNullOrEmpty(gDevice) && dev.Name.ToUpperInvariant().IndexOf(gDevice) < 0) return;
+
+            if (mrId != null && id == mrId) { OnMrPressed(); return; }
+
+            int newMode;
+            if (modeIds.TryGetValue(id, out newMode)) { if (recState != 2) SetMode(newMode); return; } // an M key
+
+            if (recState == 1)
+            {
+                int gn = GKeyNumber(id);
+                if (gn > 0) StartRecording(gn);
+                return;
+            }
+            if (recState == 2) return;
+
+            Action act;
+            if (LookupDev(CurrentMods(), id, out act)) RunAsync(act);
+        }
+
+        // adds the calibrated key name to each bit, e.g. "HID2:6.0 [M1]", or marks it as noise
+        List<string> NamedBits(List<string> bits)
+        {
+            List<string> result = new List<string>();
+            foreach (string b in bits)
+            {
+                string label = null;
+                foreach (KeyValuePair<string, string> kv in gMap)
+                    if (kv.Value == b) { label = kv.Key; break; }
+                if (label == null && gNoise.Contains(b)) label = "noise";
+                result.Add(label == null ? b : b + " [" + label + "]");
+            }
+            return result;
+        }
+
+        // "VID_046D&PID_C225" taken from the device name
+        static string DeviceKey(DevInfo dev)
+        {
+            if (dev == null) return null;
+            string n = dev.Name.ToUpperInvariant();
+            int i = n.IndexOf("VID_");
+            if (i < 0 || n.Length < i + 17) return null;
+            return n.Substring(i, 17);
+        }
+
+        // "HID2:2.1" -> sortable number (byte * 8 + bit)
+        static int BitOrder(string id)
+        {
+            try
+            {
+                int c = id.IndexOf(':');
+                string[] p = id.Substring(c + 1).Split('.');
+                return int.Parse(p[0]) * 8 + int.Parse(p[1]);
+            }
+            catch { return int.MaxValue; }
+        }
+    }
+}

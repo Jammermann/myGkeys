@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{6B1E0F6A-3C0E-4B52-9C55-2D3E6A8F1A10}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>MyGKeys</RootNamespace>
+    <AssemblyName>MyGKeys</AssemblyName>
+    <!-- .NET Framework 4.8 is the build target (preinstalled on Windows 10 1903+ and Windows 11).
+         The code only needs C# 5 and a .NET Framework 4.x runtime. See README.md. -->
+    <TargetFrameworkVersion Condition=" '$(TargetFrameworkVersion)' == '' ">v4.8</TargetFrameworkVersion>
+    <LangVersion>5</LangVersion>
+    <FileAlignment>512</FileAlignment>
+    <WarningLevel>4</WarningLevel>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\App\TrayApp.Actions.cs" />
+    <Compile Include="src\App\TrayApp.Calibration.cs" />
+    <Compile Include="src\App\TrayApp.Config.cs" />
+    <Compile Include="src\App\TrayApp.cs" />
+    <Compile Include="src\App\TrayApp.Input.cs" />
+    <Compile Include="src\App\TrayApp.Learn.cs" />
+    <Compile Include="src\App\TrayApp.Macro.cs" />
+    <Compile Include="src\App\TrayApp.Native.cs" />
+    <Compile Include="src\Config\Cfg.cs" />
+    <Compile Include="src\Devices\DevInfo.cs" />
+    <Compile Include="src\Devices\RawWindow.cs" />
+    <Compile Include="src\Localization\Loc.cs" />
+    <Compile Include="src\Program.cs" />
+    <Compile Include="src\Properties\AssemblyInfo.cs" />
+    <Compile Include="src\UI\EditorForm.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

@@ -1,0 +1,78 @@
+// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace MyGKeys
+{
+    // ------------------------------------------------------------------
+    // Texts. To add a language later: add another dictionary and pick it in T().
+    // ------------------------------------------------------------------
+    static class Loc
+    {
+        static readonly Dictionary<string, string> en = new Dictionary<string, string>
+        {
+            { "app.name", "MyGKeys" },
+            { "tray.text", "MyGKeys - mode M{0}" },
+            { "tray.recording", "MyGKeys - recording macro" },
+            { "macro.armed", "Macro recording: now press the G-key to record to (MR again cancels)." },
+            { "macro.cancel", "Macro recording cancelled." },
+            { "macro.started", "Recording {0} in mode M{1}. Type the keys, then press MR." },
+            { "macro.saved", "Macro saved to {0} in mode M{1} ({2} key events)." },
+            { "macro.empty", "Nothing was recorded." },
+            { "menu.editor", "Edit keys..." },
+            { "menu.mode", "Mode" },
+            { "menu.learn", "Learn mode (show key codes)" },
+            { "menu.calibrate", "Calibrate G-keys..." },
+            { "menu.calibrateM", "Calibrate M-keys and MR..." },
+            { "menu.file", "Open configuration file" },
+            { "menu.reload", "Reload configuration" },
+            { "menu.autostart", "Start with Windows" },
+            { "menu.exit", "Exit" },
+            { "tip.hookfail", "Could not start the keyboard hook." },
+            { "tip.readfail", "Could not read configuration: {0}" },
+            { "tip.loaded", "{0} entries loaded." },
+            { "tip.loadedbad", "{0} entries loaded, {1} with errors. First bad line: {2}" },
+            { "tip.notcal", "G-keys are not calibrated yet. Use 'Calibrate G-keys...' in the tray menu." },
+            { "tip.calsaved", "Calibration saved ({0} keys)." },
+            { "tip.calfail", "Could not identify: {0}. Run calibration again and press only those keys (Skip the others)." },
+            { "cal.title", "Calibrate keys" },
+            { "cal.prompt", "Press {0} on your keyboard now   ({1}/{2})" },
+            { "cal.skip", "Skip this key" },
+            { "cal.cancel", "Cancel" },
+            { "learn.title", "MyGKeys - Learn mode" },
+            { "learn.copy", "Copy all" },
+            { "learn.clear", "Clear" },
+            { "learn.hint", "Press keys on the keyboard. Normal keys and raw reports from Logitech devices are listed below." },
+            { "learn.nodev", "No Logitech HID devices were found." },
+            { "learn.devs", "Logitech devices seen by Windows:" },
+            { "ed.title", "MyGKeys - Edit keys" },
+            { "ed.save", "Save" },
+            { "ed.close", "Close" },
+            { "ed.saved", "Saved." },
+            { "ed.tabAll", "All modes" },
+            { "ed.tabAdv", "Advanced" },
+            { "ed.key", "Key" },
+            { "ed.action", "Action" },
+            { "ed.value", "Value" },
+            { "ed.none", "(none)" },
+            { "ed.helpMode", "Actions used when the keyboard is in mode M{0}.  text = types the text (\\n = new line)  |  run = program, file, web page or command  |  shortcut = e.g. ctrl+c, win+d, MediaPlayPause  |  mode = switch mode: 1, 2, 3 or next  |  macro = recorded keys (record with the MR key)" },
+            { "ed.helpAll", "Used for a key when the active mode (M1/M2/M3) has no action of its own for it." },
+            { "ed.helpAdv", "One entry per line, for things the tables cannot show, e.g.  Shift+M1+G1 = run: cmd.exe   or   F13 = text: hi.  Modifiers: ctrl, alt, shift, win." }
+        };
+
+        public static string T(string key)
+        {
+            string v;
+            return en.TryGetValue(key, out v) ? v : key;
+        }
+    }
+}
