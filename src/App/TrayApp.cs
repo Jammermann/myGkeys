@@ -1,4 +1,4 @@
-// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+// myGkeys - https://github.com/Jammermann/myGkeys - MIT License (see LICENSE)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace MyGKeys
+namespace myGkeys
 {
     partial class TrayApp : ApplicationContext
     {
@@ -52,10 +52,11 @@ namespace MyGKeys
         public TrayApp()
         {
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            string dir = Path.Combine(appData, "MyGKeys");
+            string dir = Path.Combine(appData, "myGkeys");
             Directory.CreateDirectory(dir);
             configPath = Path.Combine(dir, "mygkeys.ini");
             gkeysPath = Path.Combine(dir, "gkeys.ini");
+            InitDiagnostics();
             MigrateOldVersion(Path.Combine(appData, "GTaster"));
             if (!File.Exists(configPath)) File.WriteAllText(configPath, Cfg.DefaultConfig(), new UTF8Encoding(true));
 
@@ -82,12 +83,17 @@ namespace MyGKeys
             learnItem.CheckOnClick = true;
             learnItem.CheckedChanged += delegate { SetLearn(learnItem.Checked); };
             menu.Items.Add(learnItem);
+            debugItem = new ToolStripMenuItem(Loc.T("menu.debug"));
+            debugItem.CheckOnClick = true;
+            debugItem.CheckedChanged += delegate { SetDebug(debugItem.Checked); };
+            menu.Items.Add(debugItem);
             menu.Items.Add(Loc.T("menu.file"), null, delegate { OpenConfig(); });
             menu.Items.Add(Loc.T("menu.reload"), null, delegate { LoadConfig(true); RegisterDevices(); });
             autoItem = new ToolStripMenuItem(Loc.T("menu.autostart"));
             autoItem.Click += delegate { SetAutostart(!IsAutostart()); };
             menu.Items.Add(autoItem);
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(Loc.T("menu.about"), null, delegate { ShowAbout(); });
             menu.Items.Add(Loc.T("menu.exit"), null, delegate { ExitApp(); });
             menu.Opening += delegate { autoItem.Checked = IsAutostart(); };
 
@@ -106,6 +112,7 @@ namespace MyGKeys
 
             rawWindow = new RawWindow(OnRawInput);
             RegisterDevices();
+            InitPower();
             SetModeLed(mode);
         }
 
@@ -132,7 +139,7 @@ namespace MyGKeys
                 {
                     if (k == null || k.GetValue("GTaster") == null) return;
                     k.DeleteValue("GTaster", false);
-                    k.SetValue("MyGKeys", "\"" + Application.ExecutablePath + "\"");
+                    k.SetValue("myGkeys", "\"" + Application.ExecutablePath + "\"");
                 }
             }
             catch { }
@@ -148,6 +155,7 @@ namespace MyGKeys
             for (int i = 1; i <= 3; i++) modeItems[i].Checked = (i == m);
             if (!changed) return;
 
+            DebugLog("MODE -> M" + m);
             UpdateIcon();
             SetModeLed(m);
         }
@@ -185,6 +193,7 @@ namespace MyGKeys
                     string r = TrySetLed(p, leds);
                     result = r;
                     Log("LED  " + p + " -> " + r);
+                    DebugLog("LED  " + r);
                     if (r == "ok") break;
                 }
                 ledStatus = result;
@@ -223,6 +232,7 @@ namespace MyGKeys
         // ---------------- Tray helpers ----------------
         void Tip(string text)
         {
+            DebugLog("BALLOON: " + text);
             try
             {
                 tray.BalloonTipTitle = Loc.T("app.name");
@@ -266,7 +276,7 @@ namespace MyGKeys
 
         static bool IsAutostart()
         {
-            try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("MyGKeys") != null; }
+            try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("myGkeys") != null; }
             catch { return false; }
         }
 
@@ -276,8 +286,8 @@ namespace MyGKeys
             {
                 using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey, true))
                 {
-                    if (on) k.SetValue("MyGKeys", "\"" + Application.ExecutablePath + "\"");
-                    else k.DeleteValue("MyGKeys", false);
+                    if (on) k.SetValue("myGkeys", "\"" + Application.ExecutablePath + "\"");
+                    else k.DeleteValue("myGkeys", false);
                 }
             }
             catch { }
@@ -285,7 +295,9 @@ namespace MyGKeys
 
         void ExitApp()
         {
+            DebugLog("exit");
             if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook);
+            ShutdownPower();
             tray.Visible = false;
             tray.Dispose();
             if (iconHandle != IntPtr.Zero) DestroyIcon(iconHandle);

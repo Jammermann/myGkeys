@@ -1,4 +1,4 @@
-// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+// myGkeys - https://github.com/Jammermann/myGkeys - MIT License (see LICENSE)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace MyGKeys
+namespace myGkeys
 {
     // Hidden message-only window that receives WM_INPUT
     class RawWindow : NativeWindow

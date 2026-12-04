@@ -1,4 +1,4 @@
-# MyGKeys
+# myGkeys
 
 A small Windows tray program that gives the **G-keys (G1–G18)** of a **Logitech G11** keyboard custom actions, without the discontinued Logitech Gaming Software (LGS).
 
@@ -7,8 +7,8 @@ A small Windows tray program that gives the **G-keys (G1–G18)** of a **Logitec
 * Record macros on the keyboard itself with the **MR** key, just like in the original software.
 * One small `.exe`, no installer, no third-party libraries. Everything is built from the source in this repository.
 
-> **Hardware note:** MyGKeys was developed and tested with a **Logitech G11** (USB `046D:C225`) on Windows 11. Other keyboards of the same family (for example the G15) may work through the calibration step, but this has **not** been tested.
-> MyGKeys is an independent project and is not affiliated with or endorsed by Logitech. Logitech and G11 are trademarks of Logitech.
+> **Hardware note:** myGkeys was developed and tested with a **Logitech G11** (USB `046D:C225`) on Windows 11. Other keyboards of the same family (for example the G15) may work through the calibration step, but this has **not** been tested.
+> myGkeys is an independent project and is not affiliated with or endorsed by Logitech. Logitech and G11 are trademarks of Logitech.
 
 ## Contents
 
@@ -16,7 +16,7 @@ A small Windows tray program that gives the **G-keys (G1–G18)** of a **Logitec
 - [Requirements](#requirements)
 - [Build from source](#build-from-source)
 - [First-time setup](#first-time-setup)
-- [Using MyGKeys](#using-mygkeys)
+- [Using myGkeys](#using-mygkeys)
 - [Configuration file](#configuration-file)
 - [Troubleshooting](#troubleshooting)
 - [How it works](#how-it-works)
@@ -41,6 +41,9 @@ A small Windows tray program that gives the **G-keys (G1–G18)** of a **Logitec
 | Learn mode | A live log of key presses and raw HID reports, with a *Copy all* button for bug reports |
 | Start with Windows | Optional, from the tray menu |
 | M-key LEDs | Best effort: tries to light the M1/M2/M3 LED for the active mode |
+| Display-off protection | Stops listening to the keyboards' HID interfaces while the display is off and ignores stray G/M/MR signals, so they cannot wake it up |
+| Debug log | Optional, from the tray menu: records what the keyboard and Windows power notifications do, to find out why a screen wakes up |
+| About box | Version, author, license, link to this repository, and a shortcut to the settings folder |
 
 ## Requirements
 
@@ -50,7 +53,7 @@ A small Windows tray program that gives the **G-keys (G1–G18)** of a **Logitec
 | Runtime | **.NET Framework 4.x** (version 4.8 or newer is built into Windows 10 1903 and later and into Windows 11, so normally nothing needs to be installed) |
 | Language level | **C# 5** (no newer language features are used) |
 | Keyboard | Logitech G11 |
-| Other software | None. Close Logitech Gaming Software before using MyGKeys. |
+| Other software | None. Close Logitech Gaming Software before using myGkeys. |
 
 Exact versions used:
 
@@ -58,7 +61,7 @@ Exact versions used:
 |---|---|
 | Compiler used by `build.bat` | `csc.exe` from `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\` (the C# 5 compiler that is part of the .NET Framework 4.x installation) |
 | Language version | C# 5 (the `.csproj` sets `<LangVersion>5</LangVersion>`; the code was also checked with `mcs -langversion:5`) |
-| Target framework in `MyGKeys.csproj` | .NET Framework 4.8 (`v4.8`) |
+| Target framework in `myGkeys.csproj` | .NET Framework 4.8 (`v4.8`) |
 | Tested on | Windows 11 with the .NET Framework 4.8.x that ships with it, built with `build.bat` |
 | Not tested | .NET Framework 4.0 – 4.7.x runtimes. The code is written for the 4.x API surface, but only 4.8 has been run. |
 
@@ -70,39 +73,39 @@ You do **not** need Visual Studio, the .NET SDK or any NuGet packages.
 
 1. Download the repository (green *Code* button → *Download ZIP*, or `git clone`).
 2. Double-click **`build.bat`** (or run it from a command prompt).
-3. The program is built to **`bin\MyGKeys.exe`** and started. Use `build.bat nostart` to build without starting it.
+3. The program is built to **`bin\myGkeys.exe`** and started. Use `build.bat nostart` to build without starting it.
 
 `build.bat` calls the C# compiler that is already installed with Windows:
 
 ```bat
-csc.exe /target:winexe /optimize+ /out:bin\MyGKeys.exe ^
+csc.exe /target:winexe /optimize+ /out:bin\myGkeys.exe ^
         /r:System.Windows.Forms.dll /r:System.Drawing.dll /recurse:src\*.cs
 ```
 
 ### Option B: Visual Studio / MSBuild
 
-Open `MyGKeys.csproj` in Visual Studio (any version that has the .NET Framework 4.8 targeting pack installed) or build it with MSBuild:
+Open `myGkeys.csproj` in Visual Studio (any version that has the .NET Framework 4.8 targeting pack installed) or build it with MSBuild:
 
 ```bat
-msbuild MyGKeys.csproj /p:Configuration=Release
+msbuild myGkeys.csproj /p:Configuration=Release
 ```
 
-The result is `bin\Release\MyGKeys.exe`. The project file is classic-style (no SDK-style project), lists the source files explicitly and sets `LangVersion` to 5. If you do not have the 4.8 targeting pack you can override it, for example `/p:TargetFrameworkVersion=v4.6.2`.
+The result is `bin\Release\myGkeys.exe`. The project file is classic-style (no SDK-style project), lists the source files explicitly and sets `LangVersion` to 5. If you do not have the 4.8 targeting pack you can override it, for example `/p:TargetFrameworkVersion=v4.6.2`.
 
 > `build.bat` is the path that has been verified on a real Windows 11 machine. The `.csproj` was checked for correct file list and XML syntax, but could not be run through MSBuild in the environment where the repository was prepared. Please open an issue if it does not build for you.
 
 ## First-time setup
 
 1. Close **Logitech Gaming Software** completely (also its tray icon). If it is running it can take over the keyboard.
-2. Start `MyGKeys.exe`. A round icon with **M1** appears in the notification area (you may have to click the `^` arrow to see it).
+2. Start `myGkeys.exe`. A round icon with **M1** appears in the notification area (you may have to click the `^` arrow to see it).
 3. Right-click the icon → **Calibrate G-keys...** and press **G1 … G18** when asked, one short press each. Use *Skip this key* for a key you do not need.
 4. Right-click → **Calibrate M-keys and MR...** and press **M1, M2, M3 and MR**.
 5. Double-click the icon (or right-click → **Edit keys...**) and enter the actions you want. **Save** applies them immediately.
-6. Optional: right-click → **Start with Windows**. Put `MyGKeys.exe` in a permanent folder first, because the autostart entry remembers its location.
+6. Optional: right-click → **Start with Windows**. Put `myGkeys.exe` in a permanent folder first, because the autostart entry remembers its location.
 
 Calibration is stored per user. Calibrate again if a key stops responding (for example after plugging the keyboard into another USB port).
 
-## Using MyGKeys
+## Using myGkeys
 
 ### Tray menu
 
@@ -115,7 +118,9 @@ Calibration is stored per user. Calibrate again if a key stops responding (for e
 | **Learn mode (show key codes)** | Opens a live log of key presses and raw device reports |
 | **Open configuration file** | Opens `mygkeys.ini` in Notepad |
 | **Reload configuration** | Re-reads the configuration file |
+| **Write debug log (diagnostics)** | Switches the debug log on or off (see [Troubleshooting](#troubleshooting)) |
 | **Start with Windows** | Toggles autostart for the current user |
+| **About myGkeys...** | Version and license information |
 | **Exit** | Quits |
 
 ### The editor
@@ -145,7 +150,7 @@ Pressing MR again before step 2 cancels. Recording again on the same key replace
 
 ## Configuration file
 
-Location: `%APPDATA%\MyGKeys\mygkeys.ini` (actions) and `%APPDATA%\MyGKeys\gkeys.ini` (calibration, written by the wizards).
+Location: `%APPDATA%\myGkeys\mygkeys.ini` (actions) and `%APPDATA%\myGkeys\gkeys.ini` (calibration, written by the wizards).
 
 ```ini
 # [modifier+][mode+]KEY = type: value
@@ -167,13 +172,18 @@ The full reference (key names, shortcut syntax, macro syntax, resolution order) 
 * **Nothing happens when I press a G-key.** Close Logitech Gaming Software, then open **Learn mode** and press the key. If a line starting with `HID` appears, the key is seen; it needs calibrating. If a name such as `[G3]` is shown at the end of the line, the key is calibrated and the problem is in the configuration. If nothing appears at all, copy the log (*Copy all*) and open an issue.
 * **It works only sometimes.** Run **Calibrate G-keys...** again and press each key as one short press. The wizard removes "noise" bits that some keyboards send together with real key presses.
 * **Mode does not change with M1–M3.** Run **Calibrate M-keys and MR...**. As a workaround, give any key the action `mode: next`.
-* **An action does not work in an elevated (administrator) program.** Windows does not let a normal program send keystrokes to an elevated window. Run MyGKeys as administrator if you need that.
+* **An action does not work in an elevated (administrator) program.** Windows does not let a normal program send keystrokes to an elevated window. Run myGkeys as administrator if you need that.
 * **The M-key LEDs do not follow the mode.** The LED command is best effort. The mode itself (shown in the tray icon) still works. Learn mode prints the LED result on its first lines.
-* **Antivirus warning.** MyGKeys installs a keyboard hook and sends keystrokes, which some security programs treat as suspicious. Build it yourself from this source and read the code if in doubt.
+* **The screen switches on by itself after it was turned off.** Since version 1.1.1 myGkeys stops listening to the keyboards' HID interfaces while the display is off, and ignores G/M/MR signals for about two seconds after it is back on. (A debug log from an affected system showed a report from the keyboard's second USB function arriving at the exact moment the display woke up.) If it still happens:
+  1. Exit myGkeys from the tray menu and check whether the screen still wakes up. If it does, the cause is not myGkeys (for example a USB device or Windows itself).
+  2. Start myGkeys, choose **Write debug log (diagnostics)** in the tray menu, turn the display off, and wait until it wakes up by itself. Then open `%APPDATA%\myGkeys\debug.log` (menu **About myGkeys... → Open settings folder**).
+  3. Look at the lines just before `POWER display ON`. `KEYBOARD key ... from keyboard hardware` means the keyboard itself sent a key; `... injected by a program` means a program sent input; `DEVICE ... -> runs an action` means a G/M/MR signal ran an action. A large `time since last input` on the `ON` line means that no keyboard or mouse input woke the display.
+  4. Open an issue and paste the lines around the wake-up. The log contains no typed text and no names of normal keys. Switch the debug log off again afterwards.
+* **Antivirus warning.** myGkeys installs a keyboard hook and sends keystrokes, which some security programs treat as suspicious. Build it yourself from this source and read the code if in doubt.
 
 ## How it works
 
-* **G, M and MR keys** are *not* normal keyboard keys on this hardware. They arrive as reports on a separate vendor-defined HID interface. MyGKeys receives them with the Windows **Raw Input** API (`RegisterRawInputDevices`, `WM_INPUT`) and treats every bit that changes from 0 to 1 in a report as a key press. The calibration wizard learns which bit belongs to which key.
+* **G, M and MR keys** are *not* normal keyboard keys on this hardware. They arrive as reports on a separate vendor-defined HID interface. myGkeys receives them with the Windows **Raw Input** API (`RegisterRawInputDevices`, `WM_INPUT`) and treats every bit that changes from 0 to 1 in a report as a key press. The calibration wizard learns which bit belongs to which key.
 * **Normal keys** (such as `F13`, and the keys recorded in a macro) use a low-level keyboard hook (`WH_KEYBOARD_LL`).
 * **Output** (text, shortcuts, macros) is sent with `SendInput`. Text is sent as Unicode, so any character works regardless of the keyboard layout.
 * **M-key LEDs** are set with `HidD_SetFeature`.
@@ -183,8 +193,8 @@ Details of what was observed on the G11 are in [docs/PROTOCOL.md](docs/PROTOCOL.
 ## Project structure
 
 ```
-MyGKeys/
-├── MyGKeys.csproj          Visual Studio / MSBuild project (C# 5, .NET Framework 4.8 target)
+myGkeys/
+├── myGkeys.csproj          Visual Studio / MSBuild project (C# 5, .NET Framework 4.8 target)
 ├── build.bat               Build with the compiler that ships with Windows
 ├── LICENSE                 MIT
 ├── README.md
@@ -199,11 +209,15 @@ MyGKeys/
     ├── Config/Cfg.cs                   Configuration line parsing, default configuration
     ├── Devices/DevInfo.cs              Description of a raw-input device
     ├── Devices/RawWindow.cs            Hidden window that receives WM_INPUT
+    ├── Devices/PowerWindow.cs          Hidden window that receives power notifications
     ├── UI/EditorForm.cs                The "Edit keys" window
+    ├── UI/AboutForm.cs                 The "About" window
     └── App/                            The tray application (one partial class, split by topic)
         ├── TrayApp.cs                  Startup, tray menu, modes, tray icon
         ├── TrayApp.Native.cs           Win32 declarations (P/Invoke)
+        ├── TrayApp.Power.cs            Display off / suspend handling
         ├── TrayApp.Config.cs           Loading the configuration
+        ├── TrayApp.Diagnostics.cs      Debug log and the About window
         ├── TrayApp.Input.cs            Keyboard hook and raw HID input
         ├── TrayApp.Macro.cs            MR macro recording
         ├── TrayApp.Calibration.cs      Calibration wizards
@@ -219,19 +233,19 @@ All user-visible texts are in `src/Localization/Loc.cs`. Add another dictionary 
 
 ## Dependencies
 
-MyGKeys has **no external libraries and no NuGet packages**.
+myGkeys has **no external libraries and no NuGet packages**.
 
 | Kind | What |
 |---|---|
 | .NET Framework assemblies | `mscorlib`, `System`, `System.Drawing`, `System.Windows.Forms` (all part of the .NET Framework 4.x) |
 | Windows system libraries (P/Invoke) | `user32.dll`, `kernel32.dll`, `hid.dll` |
-| Windows registry | `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, value `MyGKeys` (only when *Start with Windows* is enabled) |
-| Files written | `%APPDATA%\MyGKeys\mygkeys.ini`, `%APPDATA%\MyGKeys\gkeys.ini` |
+| Windows registry | `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, value `myGkeys` (only when *Start with Windows* is enabled) |
+| Files written | `%APPDATA%\myGkeys\mygkeys.ini`, `%APPDATA%\myGkeys\gkeys.ini`, and, only in some situations, `ignored-events.log` and `debug.log` (see [Privacy and security](#privacy-and-security)) |
 
 ## Privacy and security
 
-* MyGKeys has **no network code** and sends nothing anywhere.
-* It installs a global keyboard hook. That hook looks at key presses only to match the keys you configured and, while a macro is being recorded, to record them. Nothing is logged to disk except the macro you record, which is stored in `mygkeys.ini` as readable key names (do not type passwords while recording).
+* myGkeys has **no network code** and sends nothing anywhere.
+* It installs a global keyboard hook. That hook looks at key presses only to match the keys you configured and, while a macro is being recorded, to record them. The only things written to disk are your configuration, the macros you record (stored in `mygkeys.ini` as readable key names, so do not type passwords while recording), and a small diagnostic file, `ignored-events.log` (at most about 64 KB). That file only contains a time stamp and an identifier such as `HID2:4.1` for G/M/MR signals that were ignored while the display was off, never typed text. When you switch on **Write debug log**, `debug.log` (about 256 KB at most, then rotated to `debug.old.log`) also records G/M/MR signal identifiers, power events (display on/off, suspend/resume), balloon messages and *that* a keyboard key event happened while the display was off, but never which key. The debug log is off whenever the program starts.
 * **Learn mode** shows key presses in its own window only; the text is not saved unless you copy it yourself.
 * Because the source is short and has no dependencies, you are encouraged to read it and build the program yourself.
 
@@ -241,6 +255,7 @@ MyGKeys has **no external libraries and no NuGet packages**.
 * Macros do not record pauses or mouse actions.
 * While recording, the keys you type are not blocked from reaching the active window.
 * The LED command is a best-effort guess based on the protocol used by the older Logitech software; whether the LEDs actually change has not been independently confirmed.
+* Signals from the G/M/MR keys are ignored while the display is off (and for about two seconds after), so these keys cannot be used to do something with the screen off.
 * The user interface is English only (see *Adding a language*).
 
 ## Contributing
@@ -255,4 +270,4 @@ When reporting a problem with a key, include the output of **Learn mode → Copy
 
 ## License
 
-[MIT](LICENSE). Replace `[YOUR NAME]` in the license file with your name before publishing.
+[MIT](LICENSE). Copyright (c) 2026 Jammermann aka Mr. ERI.

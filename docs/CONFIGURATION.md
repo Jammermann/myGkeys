@@ -1,11 +1,13 @@
 # Configuration reference
 
-MyGKeys keeps two files in `%APPDATA%\MyGKeys\`:
+myGkeys keeps two files in `%APPDATA%\myGkeys\`:
 
 | File | Written by | Purpose |
 |---|---|---|
 | `mygkeys.ini` | You, the *Edit keys* window, and macro recording | What each key does |
 | `gkeys.ini` | The calibration wizards | Which signal belongs to which G/M/MR key |
+| `debug.log` | The program (only while *Write debug log* is switched on) | Diagnostics for investigating problems such as a display that wakes up; no typed text; rotated at about 256 KB |
+| `ignored-events.log` | The program | Diagnostics: G/M/MR signals that were ignored while the display was off (time stamp and identifier only; the file is kept under about 64 KB; safe to delete) |
 
 Use **Open configuration file** in the tray menu to edit `mygkeys.ini` by hand, then **Reload configuration**. (Saving from the *Edit keys* window reloads automatically.)
 

@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.1
+
+### Fixed
+
+- The display could still switch on by itself after it had been turned off. The debug log of an affected system showed that a report from the keyboard's other USB function (`PID_C221`, "Gaming Keyboard"; a vendor-defined HID interface, not a G-key) arrived at the very moment the display woke up, with no key press and no action involved. myGkeys listens to those interfaces through the Windows Raw Input API, and Windows appears to treat such a report as input when a program has registered for it. myGkeys now **stops listening to the keyboards' HID interfaces while the display is off** (and during suspend) and starts again when the display is back on. On the affected system the display then stayed off for more than 30 minutes without waking up by itself.
+
+## 1.1.0
+
+### Added
+
+- **About** window at the bottom of the tray menu: version, author, license, repository link, runtime information, and a button that opens the settings folder.
+- **Write debug log (diagnostics)** in the tray menu. When switched on, `%APPDATA%\myGkeys\debug.log` records G/M/MR signals, power notifications (display on/off, suspend/resume), balloon messages, how long ago the last input happened when the display turns on, and whether keyboard input occurred while the display was off (never which key and never typed text). Intended for finding out why a screen wakes up by itself. The log is off whenever the program starts.
+
+### Known issue
+
+- On some systems the display may still switch on by itself after it was turned off by the power options. Fixed in 1.1.1.
+
+## 1.0.1
+
+### Fixed
+
+- The screen could switch itself on after it had been turned off by the power options ("turn off the display"). Signals from the G/M/MR keys are now ignored while the display is off, during suspend, and for about two seconds after the display or the computer wakes up, so a stray report from the keyboard can no longer run an action. A real key press on the keyboard always ends the "display off" state.
+
+### Added
+
+- `ignored-events.log` in `%APPDATA%\myGkeys\`: a small diagnostic file with the identifiers of ignored signals (no typed text), to help find the cause if the problem persists.
+
+### Changed
+
+- The program is now called **myGkeys** (executable `myGkeys.exe`). Your settings, calibration and the autostart entry keep working because Windows treats the folder and registry names case-insensitively.
+- License holder and file headers now name the author (Jammermann aka Mr. ERI) and the repository URL.
+
 ## 1.0.0
 
 First public release.

@@ -1,4 +1,4 @@
-// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+// myGkeys - https://github.com/Jammermann/myGkeys - MIT License (see LICENSE)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace MyGKeys
+namespace myGkeys
 {
     // ------------------------------------------------------------------
     // Texts. To add a language later: add another dictionary and pick it in T().
@@ -20,9 +20,9 @@ namespace MyGKeys
     {
         static readonly Dictionary<string, string> en = new Dictionary<string, string>
         {
-            { "app.name", "MyGKeys" },
-            { "tray.text", "MyGKeys - mode M{0}" },
-            { "tray.recording", "MyGKeys - recording macro" },
+            { "app.name", "myGkeys" },
+            { "tray.text", "myGkeys - mode M{0}" },
+            { "tray.recording", "myGkeys - recording macro" },
             { "macro.armed", "Macro recording: now press the G-key to record to (MR again cancels)." },
             { "macro.cancel", "Macro recording cancelled." },
             { "macro.started", "Recording {0} in mode M{1}. Type the keys, then press MR." },
@@ -37,6 +37,16 @@ namespace MyGKeys
             { "menu.reload", "Reload configuration" },
             { "menu.autostart", "Start with Windows" },
             { "menu.exit", "Exit" },
+            { "menu.debug", "Write debug log (diagnostics)" },
+            { "menu.about", "About myGkeys..." },
+            { "about.title", "About myGkeys" },
+            { "about.version", "Version {0}" },
+            { "about.desc", "Gives the G-keys of a Logitech G11 keyboard custom actions, with M1/M2/M3 modes and macro recording." },
+            { "about.copyright", "Copyright (c) 2026 Jammermann aka Mr. ERI" },
+            { "about.license", "Released under the MIT License." },
+            { "about.runtime", ".NET Framework runtime {0}   |   Windows {1}" },
+            { "about.folder", "Open settings folder" },
+            { "about.ok", "OK" },
             { "tip.hookfail", "Could not start the keyboard hook." },
             { "tip.readfail", "Could not read configuration: {0}" },
             { "tip.loaded", "{0} entries loaded." },
@@ -48,13 +58,13 @@ namespace MyGKeys
             { "cal.prompt", "Press {0} on your keyboard now   ({1}/{2})" },
             { "cal.skip", "Skip this key" },
             { "cal.cancel", "Cancel" },
-            { "learn.title", "MyGKeys - Learn mode" },
+            { "learn.title", "myGkeys - Learn mode" },
             { "learn.copy", "Copy all" },
             { "learn.clear", "Clear" },
             { "learn.hint", "Press keys on the keyboard. Normal keys and raw reports from Logitech devices are listed below." },
             { "learn.nodev", "No Logitech HID devices were found." },
             { "learn.devs", "Logitech devices seen by Windows:" },
-            { "ed.title", "MyGKeys - Edit keys" },
+            { "ed.title", "myGkeys - Edit keys" },
             { "ed.save", "Save" },
             { "ed.close", "Close" },
             { "ed.saved", "Saved." },

@@ -1,4 +1,4 @@
-// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+// myGkeys - https://github.com/Jammermann/myGkeys - MIT License (see LICENSE)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace MyGKeys
+namespace myGkeys
 {
     partial class TrayApp
     {
@@ -52,6 +52,9 @@ namespace MyGKeys
                     int msg = wParam.ToInt32();
                     bool down = msg == 0x100 || msg == 0x104;
                     bool up = msg == 0x101 || msg == 0x105;
+                    if ((down || up) && DeviceInputSuppressed())
+                        DebugLog("KEYBOARD key " + (down ? "down" : "up") + (injected ? " injected by a program" : " from keyboard hardware") + " while display off or just woken");
+                    if (down && !injected && displayOff) SetDisplayOff(false);
 
                     if (!injected && recState == 2)
                     {
@@ -163,8 +166,12 @@ namespace MyGKeys
             return result;
         }
 
+        // the raw-input registrations that are currently active (so they can be removed while the display is off)
+        List<RAWINPUTDEVICE> registeredDevices = new List<RAWINPUTDEVICE>();
+
         void RegisterDevices()
         {
+            registeredDevices.Clear();
             devCache.Clear();
             prevReports.Clear();
             regLog.Clear();
@@ -184,6 +191,7 @@ namespace MyGKeys
                 bool ok = RegisterRawInputDevices(r, 1, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)));
                 regLog.Add("Register page 0x" + page.ToString("X4") + " usage 0x" + usage.ToString("X2") +
                     (ok ? ": ok" : ": FAILED, error " + Marshal.GetLastWin32Error()));
+                if (ok) registeredDevices.Add(r[0]);
             };
 
             add(1, 6); // keyboards (diagnostics / unknown scan codes)
@@ -193,6 +201,26 @@ namespace MyGKeys
                 if (d.Page == 1) { if (d.Usage != 2 && d.Usage != 6) add(1, d.Usage); }
                 else add(d.Page, 0); // whole vendor page, e.g. 0xFF00
             }
+            DebugLog("RAW INPUT registered for " + registeredDevices.Count + " usage page entries");
+        }
+
+        // While the display is off the program must not read from the keyboards' HID interfaces at all:
+        // Windows can treat a report on a registered interface as input, and that input switches the display on.
+        void UnregisterDevices()
+        {
+            int removed = 0;
+            foreach (RAWINPUTDEVICE d in registeredDevices)
+            {
+                RAWINPUTDEVICE[] r = new RAWINPUTDEVICE[1];
+                r[0].usUsagePage = d.usUsagePage;
+                r[0].usUsage = d.usUsage;
+                r[0].dwFlags = RIDEV_REMOVE | (d.usUsage == 0 ? RIDEV_PAGEONLY : 0);
+                r[0].hwndTarget = IntPtr.Zero; // must be NULL when removing
+                if (RegisterRawInputDevices(r, 1, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)))) removed++;
+                else DebugLog("RAW INPUT could not remove page 0x" + d.usUsagePage.ToString("X4") + " usage 0x" + d.usUsage.ToString("X2") + ", error " + Marshal.GetLastWin32Error());
+            }
+            DebugLog("RAW INPUT registrations removed: " + removed + " of " + registeredDevices.Count + " (display off)");
+            registeredDevices.Clear();
         }
 
         void OnRawInput(IntPtr hRaw)
@@ -207,6 +235,7 @@ namespace MyGKeys
                 RAWINPUTHEADER h = (RAWINPUTHEADER)Marshal.PtrToStructure(buf, typeof(RAWINPUTHEADER));
                 int hdr = (int)hs;
                 DevInfo dev = GetDev(h.hDevice);
+                if (displayOff) DebugLog("RAW INPUT while display off: " + dev.Describe());
                 if (!dev.Logitech) return;
 
                 if (h.dwType == 2) // HID
@@ -284,6 +313,10 @@ namespace MyGKeys
             if (learn) return;
             if (dev != null && !string.IsNullOrEmpty(gDevice) && dev.Name.ToUpperInvariant().IndexOf(gDevice) < 0) return;
 
+            // display off / just woken up: ignore stray signals instead of running actions (see TrayApp.Power.cs)
+            if (DeviceInputSuppressed()) { LogIgnored(id); DebugLog("DEVICE " + id + " ignored (display off or just woken)"); return; }
+            DebugLog("DEVICE " + id + " (mode M" + mode + ")");
+
             if (mrId != null && id == mrId) { OnMrPressed(); return; }
 
             int newMode;
@@ -298,7 +331,8 @@ namespace MyGKeys
             if (recState == 2) return;
 
             Action act;
-            if (LookupDev(CurrentMods(), id, out act)) RunAsync(act);
+            if (LookupDev(CurrentMods(), id, out act)) { DebugLog("  -> runs an action"); RunAsync(act); }
+            else DebugLog("  -> no action for this signal");
         }
 
         // adds the calibrated key name to each bit, e.g. "HID2:6.0 [M1]", or marks it as noise

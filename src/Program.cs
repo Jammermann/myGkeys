@@ -1,4 +1,4 @@
-// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+// myGkeys - https://github.com/Jammermann/myGkeys - MIT License (see LICENSE)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace MyGKeys
+namespace myGkeys
 {
     static class Program
     {
@@ -19,7 +19,7 @@ namespace MyGKeys
         static void Main()
         {
             bool created;
-            using (Mutex mutex = new Mutex(true, "MyGKeys_SingleInstance", out created))
+            using (Mutex mutex = new Mutex(true, "myGkeys_SingleInstance", out created))
             {
                 if (!created) return; // already running
                 Application.EnableVisualStyles();

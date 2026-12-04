@@ -5,8 +5,8 @@
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <ProjectGuid>{6B1E0F6A-3C0E-4B52-9C55-2D3E6A8F1A10}</ProjectGuid>
     <OutputType>WinExe</OutputType>
-    <RootNamespace>MyGKeys</RootNamespace>
-    <AssemblyName>MyGKeys</AssemblyName>
+    <RootNamespace>myGkeys</RootNamespace>
+    <AssemblyName>myGkeys</AssemblyName>
     <!-- .NET Framework 4.8 is the build target (preinstalled on Windows 10 1903+ and Windows 11).
          The code only needs C# 5 and a .NET Framework 4.x runtime. See README.md. -->
     <TargetFrameworkVersion Condition=" '$(TargetFrameworkVersion)' == '' ">v4.8</TargetFrameworkVersion>
@@ -37,17 +37,21 @@
     <Compile Include="src\App\TrayApp.Actions.cs" />
     <Compile Include="src\App\TrayApp.Calibration.cs" />
     <Compile Include="src\App\TrayApp.Config.cs" />
+    <Compile Include="src\App\TrayApp.Diagnostics.cs" />
     <Compile Include="src\App\TrayApp.cs" />
     <Compile Include="src\App\TrayApp.Input.cs" />
     <Compile Include="src\App\TrayApp.Learn.cs" />
     <Compile Include="src\App\TrayApp.Macro.cs" />
     <Compile Include="src\App\TrayApp.Native.cs" />
+    <Compile Include="src\App\TrayApp.Power.cs" />
     <Compile Include="src\Config\Cfg.cs" />
     <Compile Include="src\Devices\DevInfo.cs" />
+    <Compile Include="src\Devices\PowerWindow.cs" />
     <Compile Include="src\Devices\RawWindow.cs" />
     <Compile Include="src\Localization\Loc.cs" />
     <Compile Include="src\Program.cs" />
     <Compile Include="src\Properties\AssemblyInfo.cs" />
+    <Compile Include="src\UI\AboutForm.cs" />
     <Compile Include="src\UI\EditorForm.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

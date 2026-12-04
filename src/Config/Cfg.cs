@@ -1,4 +1,4 @@
-// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+// myGkeys - https://github.com/Jammermann/myGkeys - MIT License (see LICENSE)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace MyGKeys
+namespace myGkeys
 {
     // ------------------------------------------------------------------
     // Configuration line helpers (shared by the app and the editor)
@@ -84,7 +84,7 @@ namespace MyGKeys
         public static string DefaultConfig()
         {
             string[] lines = new string[] {
-                "# MyGKeys configuration. You normally edit this with 'Edit keys...' in the tray menu.",
+                "# myGkeys configuration. You normally edit this with 'Edit keys...' in the tray menu.",
                 "#",
                 "# Format, one line per key:   [modifier+][mode+]KEY = type: value",
                 "#   type:       text (types the text, \\n = new line), run (program, file, web page, command),",

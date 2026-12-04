@@ -1,4 +1,4 @@
-// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+// myGkeys - https://github.com/Jammermann/myGkeys - MIT License (see LICENSE)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace MyGKeys
+namespace myGkeys
 {
     partial class TrayApp
     {
@@ -56,6 +56,10 @@ namespace MyGKeys
         static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
         [DllImport("user32.dll")]
         static extern bool DestroyIcon(IntPtr hIcon);
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern IntPtr RegisterPowerSettingNotification(IntPtr hRecipient, ref Guid powerSettingGuid, int flags);
+        [DllImport("user32.dll")]
+        static extern bool UnregisterPowerSettingNotification(IntPtr handle);
 
         [DllImport("user32.dll", SetLastError = true)]
         static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] pRawInputDevices, uint uiNumDevices, uint cbSize);
@@ -88,6 +92,7 @@ namespace MyGKeys
         const uint RID_INPUT = 0x10000003;
         const uint RIDEV_INPUTSINK = 0x00000100;
         const uint RIDEV_PAGEONLY = 0x00000020;
+        const uint RIDEV_REMOVE = 0x00000001;
 
         const int MOD_CTRL = Cfg.MOD_CTRL, MOD_ALT = Cfg.MOD_ALT, MOD_SHIFT = Cfg.MOD_SHIFT, MOD_WIN = Cfg.MOD_WIN;
     }

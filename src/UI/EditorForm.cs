@@ -1,4 +1,4 @@
-// MyGKeys - https://github.com/Jammermann/MyGKeys - MIT License (see LICENSE)
+// myGkeys - https://github.com/Jammermann/myGkeys - MIT License (see LICENSE)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace MyGKeys
+namespace myGkeys
 {
     // ------------------------------------------------------------------
     // Editor window: one table per mode (M1, M2, M3, All modes) + an "Advanced" text tab
@@ -191,7 +191,7 @@ namespace MyGKeys
             foreach (DataGridView g in grids) if (g != null) g.EndEdit();
 
             List<string> lines = new List<string>();
-            lines.Add("# MyGKeys configuration (written by the editor; comments are not kept).");
+            lines.Add("# myGkeys configuration (written by the editor; comments are not kept).");
             lines.Add("# Format: [modifier+][mode+]KEY = type: value");
             lines.Add("");
             int[] order = new int[] { 1, 2, 3, 0 };
