@@ -15,7 +15,7 @@
 
 ### Fixed
 
-- The display could still switch on by itself after it had been turned off. The debug log of an affected system showed that a report from the keyboard's other USB function (`PID_C221`, "Gaming Keyboard"; a vendor-defined HID interface, not a G-key) arrived at the very moment the display woke up, with no key press and no action involved. myGkeys listens to those interfaces through the Windows Raw Input API, and Windows appears to treat such a report as input when a program has registered for it. myGkeys now **stops listening to the keyboards' HID interfaces while the display is off** (and during suspend) and starts again when the display is back on. On the affected system the display then stayed off for more than 30 minutes without waking up by itself.
+- The display could still switch on by itself after it had been turned off. The debug log of an affected system showed that a report from the keyboard's other USB function (`PID_C221`, "Gaming Keyboard"; a vendor-defined HID interface, not a G-key) arrived at the very moment the display woke up, with no key press and no action involved. myGkeys listens to those interfaces through the Windows Raw Input API, and Windows appears to treat such a report as input when a program has registered for it. myGkeys now **stops listening to the keyboards' HID interfaces while the display is off** (and during suspend) and starts again when the display is back on. On the affected system the display then stayed off without waking up by itself.
 
 ## 1.1.0
 
