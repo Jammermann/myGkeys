@@ -25,6 +25,7 @@ A small Windows tray program that gives the **G-keys (G1–G18)** of a **Logitec
 - [Privacy and security](#privacy-and-security)
 - [Known limitations](#known-limitations)
 - [Contributing](#contributing)
+- [Credits](#credits)
 - [License](#license)
 
 ## Features
@@ -79,6 +80,7 @@ You do **not** need Visual Studio, the .NET SDK or any NuGet packages.
 
 ```bat
 csc.exe /target:winexe /optimize+ /out:bin\myGkeys.exe ^
+        /win32icon:assets\myGkeys.ico /win32manifest:assets\myGkeys.manifest ^
         /r:System.Windows.Forms.dll /r:System.Drawing.dll /recurse:src\*.cs
 ```
 
@@ -178,8 +180,8 @@ The full reference (key names, shortcut syntax, macro syntax, resolution order) 
   1. Exit myGkeys from the tray menu and check whether the screen still wakes up. If it does, the cause is not myGkeys (for example a USB device or Windows itself).
   2. Start myGkeys, choose **Write debug log (diagnostics)** in the tray menu, turn the display off, and wait until it wakes up by itself. Then open `%APPDATA%\myGkeys\debug.log` (menu **About myGkeys... → Open settings folder**).
   3. Look at the lines just before `POWER display ON`. `KEYBOARD key ... from keyboard hardware` means the keyboard itself sent a key; `... injected by a program` means a program sent input; `DEVICE ... -> runs an action` means a G/M/MR signal ran an action. A large `time since last input` on the `ON` line means that no keyboard or mouse input woke the display.
-  4. Open an issue and paste the lines around the wake-up. The log contains no typed text and no names of normal keys. Switch the debug log off again afterwards.
-* **Antivirus warning.** myGkeys installs a keyboard hook and sends keystrokes, which some security programs treat as suspicious. Build it yourself from this source and read the code if in doubt.
+  4. Read the lines you are going to share (it is your computer's log, so check it first), open an issue and paste the lines around the wake-up. The log contains no typed text and no names of normal keys. Switch the debug log off again afterwards.
+* **Antivirus warning.** myGkeys installs a keyboard hook and sends keystrokes, which some security programs treat as suspicious. Each release lists the SHA-256 of `myGkeys.exe`, so you can check that your download is the published file (`certutil -hashfile myGkeys.exe SHA256`). The program is not code-signed, so a new build has no reputation with Microsoft Defender yet and can be flagged by its machine-learning detection (for example `Trojan:Win32/Wacatac.B!ml`). Build it yourself from this source and read the code if in doubt, or report the false positive to Microsoft.
 
 ## How it works
 
@@ -196,6 +198,11 @@ Details of what was observed on the G11 are in [docs/PROTOCOL.md](docs/PROTOCOL.
 myGkeys/
 ├── myGkeys.csproj          Visual Studio / MSBuild project (C# 5, .NET Framework 4.8 target)
 ├── build.bat               Build with the compiler that ships with Windows
+├── assets/
+│   ├── myGkeys.ico         Application icon (embedded in the exe)
+│   └── myGkeys.manifest    Windows manifest (runs without admin rights, Windows 10/11)
+├── tools/
+│   └── make-icon.py        Regenerates the icon (Python 3 + Pillow)
 ├── LICENSE                 MIT
 ├── README.md
 ├── CHANGELOG.md
@@ -212,6 +219,7 @@ myGkeys/
     ├── Devices/PowerWindow.cs          Hidden window that receives power notifications
     ├── UI/EditorForm.cs                The "Edit keys" window
     ├── UI/AboutForm.cs                 The "About" window
+    ├── UI/AppIcon.cs                   The program's own icon, for the window title bars
     └── App/                            The tray application (one partial class, split by topic)
         ├── TrayApp.cs                  Startup, tray menu, modes, tray icon
         ├── TrayApp.Native.cs           Win32 declarations (P/Invoke)
@@ -225,7 +233,7 @@ myGkeys/
         └── TrayApp.Actions.cs          Typing text, shortcuts, macros, running programs
 ```
 
-There are no resource files; the tray icon is drawn in code.
+The only resource files are the application icon and the manifest in `assets/`, embedded by `build.bat` (or by `myGkeys.csproj`). The tray icon, which shows the active mode, is drawn in code.
 
 ### Adding a language
 
@@ -245,7 +253,7 @@ myGkeys has **no external libraries and no NuGet packages**.
 ## Privacy and security
 
 * myGkeys has **no network code** and sends nothing anywhere.
-* It installs a global keyboard hook. That hook looks at key presses only to match the keys you configured and, while a macro is being recorded, to record them. The only things written to disk are your configuration, the macros you record (stored in `mygkeys.ini` as readable key names, so do not type passwords while recording), and a small diagnostic file, `ignored-events.log` (at most about 64 KB). That file only contains a time stamp and an identifier such as `HID2:4.1` for G/M/MR signals that were ignored while the display was off, never typed text. When you switch on **Write debug log**, `debug.log` (about 256 KB at most, then rotated to `debug.old.log`) also records G/M/MR signal identifiers, power events (display on/off, suspend/resume), balloon messages and *that* a keyboard key event happened while the display was off, but never which key. The debug log is off whenever the program starts.
+* It installs a global keyboard hook. That hook looks at key presses only to match the keys you configured and, while a macro is being recorded, to record them. The only things written to disk are your configuration, the macros you record (stored in `mygkeys.ini` as readable key names, so do not type passwords while recording), and a small diagnostic file, `ignored-events.log` (at most about 64 KB). That file only contains a time stamp and an identifier such as `HID2:4.1` for G/M/MR signals that were ignored while the display was off, never typed text. When you switch on **Write debug log**, `debug.log` (about 256 KB at most, then rotated to `debug.old.log`) also records G/M/MR signal identifiers, power events (display on/off, suspend/resume), the hardware names of the Logitech devices, the program and Windows version, and *that* a keyboard key event or a balloon message happened (never which key, never the text of the message). The debug log is off whenever the program starts. It contains no typed text or configuration lines, but read it before you share it in an issue, as you would with any log file.
 * **Learn mode** shows key presses in its own window only; the text is not saved unless you copy it yourself.
 * Because the source is short and has no dependencies, you are encouraged to read it and build the program yourself.
 
@@ -267,6 +275,10 @@ mcs -langversion:5 -target:winexe -r:System.Windows.Forms.dll -r:System.Drawing.
 ```
 
 When reporting a problem with a key, include the output of **Learn mode → Copy all**.
+
+## Credits
+
+The application icon is generated by `tools/make-icon.py`. The letter "G" is drawn with *DejaVu Sans Bold* (a free font, Bitstream Vera license).
 
 ## License
 

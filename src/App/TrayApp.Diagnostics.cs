@@ -16,10 +16,12 @@ namespace myGkeys
     partial class TrayApp
     {
         // ---------------- Diagnostics: debug log and About ----------------
-        // The debug log is OFF until it is switched on in the tray menu. It never contains typed text or the
-        // identity of normal keys: only what the program receives from the keyboard's G/M/MR interface,
-        // power notifications (display on/off, suspend/resume), and whether *any* keyboard input happened
-        // while the display was off. Written to %APPDATA%\myGkeys\debug.log (max ~256 KB, then rotated).
+        // The debug log is OFF until it is switched on in the tray menu (and off again after every start).
+        // It never contains typed text, the identity of normal keys, or the text of balloon messages
+        // (a balloon can quote a line from the configuration file). It records only: the identifiers of
+        // G/M/MR signals, power notifications (display on/off, suspend/resume), that keyboard input happened
+        // while the display was off, the names of the Logitech devices, and the program version and Windows
+        // version. Written to %APPDATA%\myGkeys\debug.log (max ~256 KB, then rotated to debug.old.log).
 
         [StructLayout(LayoutKind.Sequential)]
         struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }

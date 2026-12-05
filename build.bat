@@ -17,7 +17,7 @@ if not exist "%CSC%" goto nocompiler
 
 if not exist bin mkdir bin
 
-"%CSC%" /nologo /target:winexe /optimize+ /out:bin\myGkeys.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /recurse:src\*.cs
+"%CSC%" /nologo /target:winexe /optimize+ /out:bin\myGkeys.exe /win32icon:assets\myGkeys.ico /win32manifest:assets\myGkeys.manifest /r:System.Windows.Forms.dll /r:System.Drawing.dll /recurse:src\*.cs
 if errorlevel 1 goto failed
 
 echo.

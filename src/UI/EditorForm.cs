@@ -34,6 +34,7 @@ namespace myGkeys
             this.onSaved = onSaved;
 
             Text = Loc.T("ed.title");
+            Icon = AppIcon.Get();
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(760, 600);
             MinimumSize = new Size(560, 400);

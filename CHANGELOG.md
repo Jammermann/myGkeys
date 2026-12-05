@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2
+
+### Added
+
+- **Application icon**: a blue circle with a white "G" (the same blue as the M1 tray icon). It is embedded in `myGkeys.exe` and shown in the title bar of the program's windows. The icon file is `assets/myGkeys.ico`; `tools/make-icon.py` regenerates it.
+- **Windows manifest** (`assets/myGkeys.manifest`): states that the program runs as a normal user without administrator rights, and that it is designed for Windows 10 and 11. Programs without a manifest look unusual to Windows and to security software.
+
+### Changed
+
+- `build.bat` and `myGkeys.csproj` embed the icon and the manifest. The checksum of the exe therefore differs from 1.1.1; there is no change in how the program works.
+
 ## 1.1.1
 
 ### Fixed
@@ -11,7 +22,7 @@
 ### Added
 
 - **About** window at the bottom of the tray menu: version, author, license, repository link, runtime information, and a button that opens the settings folder.
-- **Write debug log (diagnostics)** in the tray menu. When switched on, `%APPDATA%\myGkeys\debug.log` records G/M/MR signals, power notifications (display on/off, suspend/resume), balloon messages, how long ago the last input happened when the display turns on, and whether keyboard input occurred while the display was off (never which key and never typed text). Intended for finding out why a screen wakes up by itself. The log is off whenever the program starts.
+- **Write debug log (diagnostics)** in the tray menu. When switched on, `%APPDATA%\myGkeys\debug.log` records G/M/MR signals, power notifications (display on/off, suspend/resume), how long ago the last input happened when the display turns on, and whether keyboard input occurred while the display was off (never which key, never typed text, and never the text of balloon messages). Intended for finding out why a screen wakes up by itself. The log is off whenever the program starts.
 
 ### Known issue
 

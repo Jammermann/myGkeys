@@ -232,7 +232,7 @@ namespace myGkeys
         // ---------------- Tray helpers ----------------
         void Tip(string text)
         {
-            DebugLog("BALLOON: " + text);
+            DebugLog("BALLOON message shown (text not logged)");
             try
             {
                 tray.BalloonTipTitle = Loc.T("app.name");

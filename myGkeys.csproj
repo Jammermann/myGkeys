@@ -11,6 +11,8 @@
          The code only needs C# 5 and a .NET Framework 4.x runtime. See README.md. -->
     <TargetFrameworkVersion Condition=" '$(TargetFrameworkVersion)' == '' ">v4.8</TargetFrameworkVersion>
     <LangVersion>5</LangVersion>
+    <ApplicationIcon>assets\myGkeys.ico</ApplicationIcon>
+    <ApplicationManifest>assets\myGkeys.manifest</ApplicationManifest>
     <FileAlignment>512</FileAlignment>
     <WarningLevel>4</WarningLevel>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
@@ -52,6 +54,7 @@
     <Compile Include="src\Program.cs" />
     <Compile Include="src\Properties\AssemblyInfo.cs" />
     <Compile Include="src\UI\AboutForm.cs" />
+    <Compile Include="src\UI\AppIcon.cs" />
     <Compile Include="src\UI\EditorForm.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

@@ -42,6 +42,7 @@ namespace myGkeys
         public AboutForm(string settingsDir)
         {
             Text = Loc.T("about.title");
+            Icon = AppIcon.Get();
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;

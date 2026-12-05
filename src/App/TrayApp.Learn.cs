@@ -24,6 +24,7 @@ namespace myGkeys
                 if (learnForm != null) return;
                 learnForm = new Form();
                 learnForm.Text = Loc.T("learn.title");
+                learnForm.Icon = AppIcon.Get();
                 learnForm.StartPosition = FormStartPosition.CenterScreen;
                 learnForm.ClientSize = new Size(820, 440);
                 learnForm.TopMost = true;

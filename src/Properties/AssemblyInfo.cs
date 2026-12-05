@@ -6,5 +6,5 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyProduct("myGkeys")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Jammermann aka Mr. ERI. MIT License.")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.1.2.0")]
+[assembly: AssemblyFileVersion("1.1.2.0")]

@@ -28,6 +28,7 @@ namespace myGkeys
             int total = last - first + 1;
             Form form = new Form();
             form.Text = Loc.T("cal.title");
+            form.Icon = AppIcon.Get();
             form.FormBorderStyle = FormBorderStyle.FixedDialog;
             form.StartPosition = FormStartPosition.CenterScreen;
             form.MaximizeBox = false;
