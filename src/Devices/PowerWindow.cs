@@ -18,10 +18,12 @@ namespace myGkeys
     class PowerWindow : NativeWindow
     {
         readonly Action<int, IntPtr> onPower;
+        readonly Action onDevicesChanged;
 
-        public PowerWindow(Action<int, IntPtr> onPower)
+        public PowerWindow(Action<int, IntPtr> onPower, Action onDevicesChanged)
         {
             this.onPower = onPower;
+            this.onDevicesChanged = onDevicesChanged;
             CreateHandle(new CreateParams());
         }
 
@@ -30,6 +32,10 @@ namespace myGkeys
             if (m.Msg == 0x0218) // WM_POWERBROADCAST
             {
                 try { onPower(m.WParam.ToInt32(), m.LParam); } catch { }
+            }
+            else if (m.Msg == 0x0219 && m.WParam.ToInt32() == 0x0007) // WM_DEVICECHANGE, DBT_DEVNODES_CHANGED
+            {
+                try { onDevicesChanged(); } catch { }
             }
             base.WndProc(ref m);
         }

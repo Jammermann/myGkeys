@@ -79,6 +79,7 @@ namespace myGkeys
 
             menu.Items.Add(Loc.T("menu.calibrate"), null, delegate { StartCalibration(1, 18); });
             menu.Items.Add(Loc.T("menu.calibrateM"), null, delegate { StartCalibration(19, 22); });
+            menu.Items.Add(Loc.T("menu.fixfkeys"), null, delegate { DisableFKeyEmulation("tray menu", true); });
             learnItem = new ToolStripMenuItem(Loc.T("menu.learn"));
             learnItem.CheckOnClick = true;
             learnItem.CheckedChanged += delegate { SetLearn(learnItem.Checked); };
@@ -114,6 +115,7 @@ namespace myGkeys
             RegisterDevices();
             InitPower();
             SetModeLed(mode);
+            DisableFKeyEmulation("startup", false);
         }
 
         // Settings from the earlier "GTaster" version are copied over once.
@@ -179,10 +181,10 @@ namespace myGkeys
         // Best effort: light the M1/M2/M3 LED on the keyboard (the same command the old Logitech driver used).
         void SetModeLed(int m)
         {
-            if (string.IsNullOrEmpty(gDevice) || rawWindow == null) return;
+            if (rawWindow == null || (gKeyDevices.Count == 0 && string.IsNullOrEmpty(gDevice))) return;
             List<string> paths = new List<string>();
             foreach (DevInfo d in LogitechDevices())
-                if (d.Type == 2 && d.Page != 1 && d.Name.ToUpperInvariant().IndexOf(gDevice) >= 0) paths.Add(d.Name);
+                if (d.Type == 2 && d.Page != 1 && FromGKeyDevice(d)) paths.Add(d.Name);
             if (paths.Count == 0) return;
             byte leds = (byte)(1 << (m - 1));
             ThreadPool.QueueUserWorkItem(delegate

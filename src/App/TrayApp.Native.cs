@@ -77,6 +77,10 @@ namespace myGkeys
         [DllImport("hid.dll", SetLastError = true)]
         static extern bool HidD_SetFeature(IntPtr h, byte[] buffer, uint length);
         [DllImport("hid.dll", SetLastError = true)]
+        static extern bool HidD_SetOutputReport(IntPtr h, byte[] buffer, uint length);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool WriteFile(IntPtr h, byte[] buffer, uint bytesToWrite, out uint bytesWritten, IntPtr overlapped);
+        [DllImport("hid.dll", SetLastError = true)]
         static extern bool HidD_GetPreparsedData(IntPtr h, out IntPtr preparsed);
         [DllImport("hid.dll")]
         static extern bool HidD_FreePreparsedData(IntPtr preparsed);

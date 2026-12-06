@@ -77,6 +77,8 @@ namespace myGkeys
 
             devListener = delegate(List<string> bits)
             {
+                // only the G-key interface may be calibrated (not the mouse receiver or the normal keyboard)
+                if (gKeyDevices.Count > 0 && (lastEventDevice == null || !gKeyDevices.Contains(lastEventDevice))) return;
                 // ignore the tail of the previous press
                 if (cur[0] == null && (DateTime.UtcNow - lastAccept[0]).TotalMilliseconds < 700) return;
                 if (cur[0] == null)
@@ -140,6 +142,7 @@ namespace myGkeys
                 SaveGKeys();
                 LoadConfig(false);
                 SetModeLed(mode);
+                DisableFKeyEmulation("after calibration", false);
                 if (failed.Count > 0) Tip(string.Format(Loc.T("tip.calfail"), string.Join(", ", failed.ToArray())));
                 else Tip(string.Format(Loc.T("tip.calsaved"), saved));
             };

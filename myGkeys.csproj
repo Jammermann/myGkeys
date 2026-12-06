@@ -41,6 +41,7 @@
     <Compile Include="src\App\TrayApp.Config.cs" />
     <Compile Include="src\App\TrayApp.Diagnostics.cs" />
     <Compile Include="src\App\TrayApp.cs" />
+    <Compile Include="src\App\TrayApp.GKeyMode.cs" />
     <Compile Include="src\App\TrayApp.Input.cs" />
     <Compile Include="src\App\TrayApp.Learn.cs" />
     <Compile Include="src\App\TrayApp.Macro.cs" />

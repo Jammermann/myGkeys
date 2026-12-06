@@ -172,6 +172,7 @@ namespace myGkeys
         void RegisterDevices()
         {
             registeredDevices.Clear();
+            gKeyDevices.Clear();
             devCache.Clear();
             prevReports.Clear();
             regLog.Clear();
@@ -198,9 +199,15 @@ namespace myGkeys
             foreach (DevInfo d in LogitechDevices())
             {
                 if (d.Type != 2) continue;
+                if (d.Page == 0xFF00 && d.Usage == 0)
+                {
+                    string gk = DeviceKey(d);
+                    if (gk != null) gKeyDevices.Add(gk); // the interface that sends G/M/MR keys
+                }
                 if (d.Page == 1) { if (d.Usage != 2 && d.Usage != 6) add(1, d.Usage); }
                 else add(d.Page, 0); // whole vendor page, e.g. 0xFF00
             }
+            CorrectSavedDevice();
             DebugLog("RAW INPUT registered for " + registeredDevices.Count + " usage page entries");
         }
 
@@ -257,6 +264,12 @@ namespace myGkeys
                     int vkey = (ushort)Marshal.ReadInt16(buf, hdr + 6);
                     bool brk = (flags & 1) != 0;
                     if (learn) Log("RAWKEY " + (brk ? "up   " : "down ") + "scan 0x" + make.ToString("X2") + ", vkey " + vkey);
+                    if (!brk && gKeyDevices.Count > 0)
+                    {
+                        // a keystroke from the G-key device itself means the F1-F12 emulation is switched on
+                        string dk = DeviceKey(dev);
+                        if (dk != null && gKeyDevices.Contains(dk)) DisableFKeyEmulation("a G-key sent a keystroke", false);
+                    }
                     if (!brk && (vkey == 0xFF || vkey == 0)) HandleDeviceEvent("RAWKEY:" + make.ToString("X2"), dev);
                 }
             }
@@ -304,6 +317,7 @@ namespace myGkeys
         {
             if (devListener != null)
             {
+                if (!id.StartsWith("HID")) return;   // calibration only wants HID report bits
                 lastEventDevice = DeviceKey(dev);
                 List<string> one = new List<string>();
                 one.Add(id);
@@ -311,7 +325,7 @@ namespace myGkeys
                 return;
             }
             if (learn) return;
-            if (dev != null && !string.IsNullOrEmpty(gDevice) && dev.Name.ToUpperInvariant().IndexOf(gDevice) < 0) return;
+            if (!FromGKeyDevice(dev)) return;
 
             // display off / just woken up: ignore stray signals instead of running actions (see TrayApp.Power.cs)
             if (DeviceInputSuppressed()) { LogIgnored(id); DebugLog("DEVICE " + id + " ignored (display off or just woken)"); return; }

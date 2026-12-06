@@ -77,6 +77,8 @@ namespace myGkeys
                 foreach (DevInfo d in devs) Log("  " + d.Describe());
                 foreach (string r in regLog) Log(r);
                 Log("Mode: M" + mode + "   M-key LED: " + ledStatus);
+                Log("G-key F1-F12 emulation switch-off: " + fkeyStatus);
+                Log("G-key interfaces found: " + (gKeyDevices.Count == 0 ? "(none)" : string.Join(", ", new List<string>(gKeyDevices).ToArray())));
                 Log("Calibrated device: " + (gDevice ?? "(none)") + "   noise bits: " + (gNoise.Count == 0 ? "(none)" : string.Join(",", new List<string>(gNoise).ToArray())));
                 List<string> cal = new List<string>();
                 for (int n = 1; n <= 22; n++)

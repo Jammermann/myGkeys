@@ -38,10 +38,32 @@ namespace myGkeys
         void InitPower()
         {
             ignoredLogPath = Path.Combine(Path.GetDirectoryName(configPath), "ignored-events.log");
-            powerWindow = new PowerWindow(OnPowerEvent);
+            powerWindow = new PowerWindow(OnPowerEvent, OnDevicesChanged);
             Guid g = DisplayStateGuid;
             powerNotify = RegisterPowerSettingNotification(powerWindow.Handle, ref g, 0); // 0 = deliver to a window
             powerStatus = powerNotify != IntPtr.Zero ? "registered" : "FAILED (error " + Marshal.GetLastWin32Error() + ")";
+        }
+
+        // A USB device was connected or removed (or the keyboard started up again): wait until things have
+        // settled, then make sure the G-keys are not sending F1-F12.
+        System.Windows.Forms.Timer devChangeTimer;
+
+        void OnDevicesChanged()
+        {
+            if (devChangeTimer == null)
+            {
+                devChangeTimer = new System.Windows.Forms.Timer();
+                devChangeTimer.Interval = 1500;
+                devChangeTimer.Tick += delegate
+                {
+                    devChangeTimer.Stop();
+                    if (displayOff) return;
+                    DebugLog("USB devices changed");
+                    DisableFKeyEmulation("USB devices changed", false);
+                };
+            }
+            devChangeTimer.Stop();
+            devChangeTimer.Start();
         }
 
         void ShutdownPower()
@@ -51,6 +73,7 @@ namespace myGkeys
                 UnregisterPowerSettingNotification(powerNotify);
                 powerNotify = IntPtr.Zero;
             }
+            if (devChangeTimer != null) devChangeTimer.Stop();
             if (powerWindow != null) powerWindow.DestroyHandle();
         }
 
@@ -86,7 +109,11 @@ namespace myGkeys
             if (!off) ignoreUntil = DateTime.UtcNow.AddMilliseconds(WakeGraceMs);
             displayOff = off;
             if (off) UnregisterDevices();   // stop reading the keyboards' HID interfaces while the display is off
-            else RegisterDevices();         // and start again when it is on
+            else
+            {
+                RegisterDevices();          // and start again when it is on
+                DisableFKeyEmulation("display on", false);
+            }
         }
 
         bool DeviceInputSuppressed()

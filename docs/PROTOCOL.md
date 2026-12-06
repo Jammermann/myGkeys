@@ -59,3 +59,28 @@ While Logitech Gaming Software (tested: 9.04.49) is running it can turn G-key pr
 A debug log from the tested system showed the following while the display was off: a report on the vendor-defined interface (usage page `0xFF00`, usage `0x01`) of the keyboard's **other USB function** (`PID_C221`, "Gaming Keyboard", see above; not the G-key function `PID_C225`) arrived at the same moment as Windows' "time since last input" was reset (188 ms) and the display switched on. No key press and no myGkeys action was involved. Because myGkeys registers for the whole `0xFF00` usage page, it receives reports from every Logitech device that has such an interface (the keyboard's functions, the mouse receiver ...). Windows appears to treat a report on a registered interface as input. Version 1.1.1 therefore removes all raw-input registrations while the display is off (`RIDEV_REMOVE`) and registers again when it is on.
 
 After that change the same system kept the display off for more than 30 minutes without a spontaneous wake-up (before: about 3 minutes). This is the most likely explanation and it matches the result, but it is not a proven root cause.
+
+## Report layout (G15 family)
+
+The G11 sends the same 9-byte report (report ID 2) as the Logitech G15 (version 1) as described by the Linux driver `hid-lg-g15`. Positions are `byte.bit`, counting the report ID as byte 0. All of these were also seen in a Learn-mode log of a G11, so they match the hardware:
+
+| Key | Position | Key | Position | Key | Position |
+|---|---|---|---|---|---|
+| G1 | 1.0 | G7 | 2.0 | G13 | 1.2 |
+| G2 | 2.1 | G8 | 3.1 | G14 | 2.3 |
+| G3 | 3.2 | G9 | 4.2 | G15 | 3.4 |
+| G4 | 4.3 | G10 | 5.3 | G16 | 4.5 |
+| G5 | 5.4 | G11 | 6.4 | G17 | 5.6 |
+| G6 | 6.5 | G12 | 7.5 | G18 | 8.6 |
+
+M1 = 6.0, M2 = 7.1, M3 = 8.2, MR = 7.6. Bit `4.0` is not a key (the "noise" bit described above). The positions are not hard-coded in myGkeys; the calibration wizards learn them.
+
+## Which device is the G-key interface
+
+myGkeys accepts G/M/MR signals only from the HID collection with usage page `0xFF00`, usage `0x00` whose input reports are 9 bytes long (report ID 2 + 8 bytes) - on the tested G11 that is `HID\VID_046D&PID_C225&MI_00&Col02`. Other Logitech devices that are registered through the same usage page (the mouse receiver sends 20-byte reports with report ID 17 on usages 1 and 2, the normal-keyboard function `PID_C221` has usage 1) are ignored, in the calibration wizards as well as in normal use. Earlier versions did not do this, and a report from the mouse receiver arriving first could be stored as "the keyboard".
+
+## F1-F12 emulation of the G-keys
+
+In its default state the keyboard also sends ordinary keystrokes for the G-keys, from the keyboard collection of the G-key USB device (`PID_C225`, `MI_00`): G1-G12 send **F1-F12** (scan codes `0x3B`-`0x44`, `0x57`, `0x58`) and G13-G18 send **1-6** (`0x02`-`0x07`). This was observed in a Learn-mode log after Logitech Gaming Software had been uninstalled: each `HID` line was preceded by a `RAWKEY` line from the same press.
+
+The emulation is switched off with a single HID **output report**: report ID `0x02` followed by 18 bytes of `0x00` (19 bytes in all), sent to the vendor-defined collection (usage page `0xFF00`, usage `0x00`). This is what Logitech's software did at start-up, and what the Linux driver does for the G15. myGkeys sends it with `HidD_SetOutputReport` (and with `WriteFile` if that fails), using the report length that `HidP_GetCaps` reports. The driver notes that the keyboard can ignore the report in some situations, so myGkeys repeats it a few times. The setting is lost when the keyboard loses power, so myGkeys sends the command again at start, after the display or computer wakes up, after USB device changes, and whenever a keystroke from the G-key device shows that the emulation is on.

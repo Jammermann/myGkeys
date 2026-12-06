@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0
+
+### Fixed
+
+- After Logitech Gaming Software had been uninstalled and the keyboard had been powered off, the G-keys also typed **F1-F12** (G1-G12) and **1-6** (G13-G18). Pressing G7 in a web browser, for example, started "caret browsing", and the stray keystrokes could disturb the configured actions. That is the keyboard's default state; Logitech's software used to switch it off when it started. myGkeys now sends the same command itself (HID output report 2 with 18 zero bytes to the G-key interface): at start, when the display or the computer wakes up, when a USB device is connected or removed, after calibration, and as soon as a keystroke from the G-key device is seen.
+
+- The G-keys could stop working although Learn mode still showed them as calibrated (`[G1]`...). The calibration listened to *every* Logitech device, so a report from another one, for example the mouse receiver, could be mixed into a key or stored as "the keyboard". All G/M/MR signals were then silently ignored until the next calibration. Now only the G-key interface (usage page `0xFF00`, usage `0`) is used, both for calibration and in normal use, and a wrongly saved device is corrected automatically when the keyboard is found. The command to stop the F1-F12 emulation is also sent twice and, at start, after a short delay, because the keyboard can ignore the first one.
+
+### Added
+
+- **Stop G-keys sending F1-F12** in the tray menu, to send the command by hand and see the result.
+- Learn mode shows the result of the command (`G-key F1-F12 emulation switch-off`), and the debug log records the attempts (`F-KEY`).
+
+### Notes
+
+- This is the first version that sends this command. If it does not work on your keyboard, the Windows error code is shown in Learn mode and in the debug log.
+
 ## 1.1.2
 
 ### Added

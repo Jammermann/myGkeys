@@ -42,6 +42,7 @@ A small Windows tray program that gives the **G-keys (G1–G18)** of a **Logitec
 | Learn mode | A live log of key presses and raw HID reports, with a *Copy all* button for bug reports |
 | Start with Windows | Optional, from the tray menu |
 | M-key LEDs | Best effort: tries to light the M1/M2/M3 LED for the active mode |
+| Works without Logitech software | Tells the keyboard to stop sending F1-F12 and 1-6 for the G-keys (the setup that Logitech's software did when it started), so no other software is needed |
 | Display-off protection | Stops listening to the keyboards' HID interfaces while the display is off and ignores stray G/M/MR signals, so they cannot wake it up |
 | Debug log | Optional, from the tray menu: records what the keyboard and Windows power notifications do, to find out why a screen wakes up |
 | About box | Version, author, license, link to this repository, and a shortcut to the settings folder |
@@ -98,7 +99,7 @@ The result is `bin\Release\myGkeys.exe`. The project file is classic-style (no S
 
 ## First-time setup
 
-1. Close **Logitech Gaming Software** completely (also its tray icon). If it is running it can take over the keyboard.
+1. If **Logitech Gaming Software** is installed, close it completely (also its tray icon), because it can take over the keyboard. You do not need it: myGkeys sets up the keyboard itself.
 2. Start `myGkeys.exe`. A round icon with **M1** appears in the notification area (you may have to click the `^` arrow to see it).
 3. Right-click the icon → **Calibrate G-keys...** and press **G1 … G18** when asked, one short press each. Use *Skip this key* for a key you do not need.
 4. Right-click → **Calibrate M-keys and MR...** and press **M1, M2, M3 and MR**.
@@ -121,6 +122,7 @@ Calibration is stored per user. Calibrate again if a key stops responding (for e
 | **Open configuration file** | Opens `mygkeys.ini` in Notepad |
 | **Reload configuration** | Re-reads the configuration file |
 | **Write debug log (diagnostics)** | Switches the debug log on or off (see [Troubleshooting](#troubleshooting)) |
+| **Stop G-keys sending F1-F12** | Sends the keyboard the command that switches off the F1-F12/1-6 keystrokes of the G-keys (done automatically at start; use this if a G-key still types a letter or opens something) |
 | **Start with Windows** | Toggles autostart for the current user |
 | **About myGkeys...** | Version and license information |
 | **Exit** | Quits |
@@ -170,6 +172,9 @@ M1+G6 = macro: +LShiftKey +H -H -LShiftKey +E -E +Y -Y
 The full reference (key names, shortcut syntax, macro syntax, resolution order) is in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Troubleshooting
+
+* **The G-keys do nothing, although Learn mode shows `[G1]`, `[G2]` ... on the `HID` lines.** In Learn mode actions are never run, so first make sure **Learn mode** is switched off. Then check that the mode shown in the tray icon (M1/M2/M3) is the one that has your actions, or use the **All modes** tab. Finally run **Calibrate G-keys...** and **Calibrate M-keys and MR...** again; since 1.2.0 the calibration only uses the keyboard's G-key interface and ignores other Logitech devices such as a mouse receiver.
+* **A G-key also does something else, for example G7 starts "caret browsing" in a web browser, or G1 opens a Help window.** In its default state the G11 sends **F1-F12** for G1-G12 and **1-6** for G13-G18, in addition to the signal myGkeys listens for (G7 = F7, which starts caret browsing in browsers). Logitech's software switched that off when it started. myGkeys now sends the same switch-off command: at start, after the display or the computer wakes up, when a USB device is connected or removed, and as soon as it sees such a keystroke coming from a G-key. You can also use **Stop G-keys sending F1-F12** in the tray menu. If it still happens, open **Learn mode**: the line `G-key F1-F12 emulation switch-off:` shows the result or the Windows error, and a `RAWKEY` line before each `HID` line means the keyboard still sends the keystrokes. Copy the log into an issue.
 
 * **Nothing happens when I press a G-key.** Close Logitech Gaming Software, then open **Learn mode** and press the key. If a line starting with `HID` appears, the key is seen; it needs calibrating. If a name such as `[G3]` is shown at the end of the line, the key is calibrated and the problem is in the configuration. If nothing appears at all, copy the log (*Copy all*) and open an issue.
 * **It works only sometimes.** Run **Calibrate G-keys...** again and press each key as one short press. The wizard removes "noise" bits that some keyboards send together with real key presses.
@@ -226,6 +231,7 @@ myGkeys/
         ├── TrayApp.Power.cs            Display off / suspend handling
         ├── TrayApp.Config.cs           Loading the configuration
         ├── TrayApp.Diagnostics.cs      Debug log and the About window
+        ├── TrayApp.GKeyMode.cs         Switches off the F1-F12 emulation of the G-keys
         ├── TrayApp.Input.cs            Keyboard hook and raw HID input
         ├── TrayApp.Macro.cs            MR macro recording
         ├── TrayApp.Calibration.cs      Calibration wizards
@@ -260,6 +266,7 @@ myGkeys has **no external libraries and no NuGet packages**.
 ## Known limitations
 
 * Windows only. Tested with one Logitech G11 only.
+* The command that switches off the F1-F12 emulation is the one used for the Logitech G15 by the open-source Linux driver (the G11 is the same design without the LCD). If it does not work on your keyboard, Learn mode and the debug log show the error from Windows.
 * Macros do not record pauses or mouse actions.
 * While recording, the keys you type are not blocked from reaching the active window.
 * The LED command is a best-effort guess based on the protocol used by the older Logitech software; whether the LEDs actually change has not been independently confirmed.
@@ -277,6 +284,8 @@ mcs -langversion:5 -target:winexe -r:System.Windows.Forms.dll -r:System.Drawing.
 When reporting a problem with a key, include the output of **Learn mode → Copy all**.
 
 ## Credits
+
+The layout of the keyboard's G/M/MR report and the command that switches off the F1-F12 emulation of the G-keys were identified with the help of the documentation and source of the Linux kernel driver `hid-lg-g15` (Hans de Goede and contributors). Only protocol facts are used; none of its code is included here.
 
 The application icon is generated by `tools/make-icon.py`. The letter "G" is drawn with *DejaVu Sans Bold* (a free font, Bitstream Vera license).
 
