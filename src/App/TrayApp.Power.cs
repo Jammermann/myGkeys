@@ -59,6 +59,7 @@ namespace myGkeys
                     devChangeTimer.Stop();
                     if (displayOff) return;
                     DebugLog("USB devices changed");
+                    RegisterDevices(); // a new device may use other usages on the vendor page: keep them excluded
                     DisableFKeyEmulation("USB devices changed", false);
                 };
             }

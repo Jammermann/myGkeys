@@ -97,6 +97,7 @@ namespace myGkeys
         const uint RIDEV_INPUTSINK = 0x00000100;
         const uint RIDEV_PAGEONLY = 0x00000020;
         const uint RIDEV_REMOVE = 0x00000001;
+        const uint RIDEV_EXCLUDE = 0x00000010;
 
         const int MOD_CTRL = Cfg.MOD_CTRL, MOD_ALT = Cfg.MOD_ALT, MOD_SHIFT = Cfg.MOD_SHIFT, MOD_WIN = Cfg.MOD_WIN;
     }

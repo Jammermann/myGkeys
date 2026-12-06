@@ -151,6 +151,13 @@ namespace myGkeys
         List<DevInfo> LogitechDevices()
         {
             List<DevInfo> result = new List<DevInfo>();
+            foreach (DevInfo d in AllRawDevices()) if (d.Logitech) result.Add(d);
+            return result;
+        }
+
+        List<DevInfo> AllRawDevices()
+        {
+            List<DevInfo> result = new List<DevInfo>();
             uint count = 0;
             int size = Marshal.SizeOf(typeof(RAWINPUTDEVICELIST));
             GetRawInputDeviceList(null, ref count, (uint)size);
@@ -160,8 +167,7 @@ namespace myGkeys
             if (got == uint.MaxValue) return result;
             for (int i = 0; i < got; i++)
             {
-                DevInfo d = GetDev(list[i].hDevice);
-                if (d.Logitech) result.Add(d);
+                result.Add(GetDev(list[i].hDevice));
             }
             return result;
         }
@@ -176,57 +182,78 @@ namespace myGkeys
             devCache.Clear();
             prevReports.Clear();
             regLog.Clear();
-            HashSet<int> seen = new HashSet<int>();
+            uint size = (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE));
 
-            // usage 0 = "whole usage page" (needs the PAGEONLY flag, otherwise Windows rejects it)
-            Action<int, int> add = delegate(int page, int usage)
+            // Registers one usage page / usage. Returns true if Windows accepted it.
+            Func<int, int, uint, bool, bool> reg = delegate(int page, int usage, uint flags, bool withWindow)
             {
-                int key = page * 65536 + usage;
-                if (seen.Contains(key)) return;
-                seen.Add(key);
                 RAWINPUTDEVICE[] r = new RAWINPUTDEVICE[1];
                 r[0].usUsagePage = (ushort)page;
                 r[0].usUsage = (ushort)usage;
-                r[0].dwFlags = RIDEV_INPUTSINK | (usage == 0 ? RIDEV_PAGEONLY : 0);
-                r[0].hwndTarget = rawWindow.Handle;
-                bool ok = RegisterRawInputDevices(r, 1, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)));
+                r[0].dwFlags = flags;
+                r[0].hwndTarget = withWindow ? rawWindow.Handle : IntPtr.Zero;
+                bool ok = RegisterRawInputDevices(r, 1, size);
                 regLog.Add("Register page 0x" + page.ToString("X4") + " usage 0x" + usage.ToString("X2") +
+                    ((flags & RIDEV_EXCLUDE) != 0 ? " (exclude)" : "") +
                     (ok ? ": ok" : ": FAILED, error " + Marshal.GetLastWin32Error()));
                 if (ok) registeredDevices.Add(r[0]);
+                return ok;
             };
 
-            add(1, 6); // keyboards (diagnostics / unknown scan codes)
-            foreach (DevInfo d in LogitechDevices())
+            List<DevInfo> all = AllRawDevices();
+            foreach (DevInfo d in all)
             {
-                if (d.Type != 2) continue;
-                if (d.Page == 0xFF00 && d.Usage == 0)
+                if (d.Logitech && d.Type == 2 && d.Page == 0xFF00 && d.Usage == 0)
                 {
                     string gk = DeviceKey(d);
                     if (gk != null) gKeyDevices.Add(gk); // the interface that sends G/M/MR keys
                 }
-                if (d.Page == 1) { if (d.Usage != 2 && d.Usage != 6) add(1, d.Usage); }
-                else add(d.Page, 0); // whole vendor page, e.g. 0xFF00
+            }
+
+            reg(1, 6, RIDEV_INPUTSINK, true); // keyboards (keystrokes without a key code, diagnostics)
+
+            if (gKeyDevices.Count > 0)
+            {
+                // The G-key interface has usage 0, which can only be registered as "the whole usage page".
+                // Windows counts every report that arrives through a registration as user input, which resets
+                // the idle timer: it can switch the display on and keep it from ever going to sleep. Other devices
+                // use other usages on the same page (the mouse receiver, the media keys of the keyboard ...), so
+                // those usages are excluded and never read by this program.
+                if (reg(0xFF00, 0, RIDEV_INPUTSINK | RIDEV_PAGEONLY, true))
+                {
+                    HashSet<int> excluded = new HashSet<int>();
+                    foreach (DevInfo d in all)
+                    {
+                        if (d.Type != 2 || d.Page != 0xFF00 || d.Usage == 0 || !excluded.Add(d.Usage)) continue;
+                        if (!reg(0xFF00, d.Usage, RIDEV_EXCLUDE, false)) reg(0xFF00, d.Usage, RIDEV_EXCLUDE, true);
+                    }
+                }
             }
             CorrectSavedDevice();
-            DebugLog("RAW INPUT registered for " + registeredDevices.Count + " usage page entries");
+            DebugLog("RAW INPUT registered for " + registeredDevices.Count + " entries (" + string.Join("; ", regLog.ToArray()) + ")");
         }
 
         // While the display is off the program must not read from the keyboards' HID interfaces at all:
         // Windows can treat a report on a registered interface as input, and that input switches the display on.
         void UnregisterDevices()
         {
-            int removed = 0;
-            foreach (RAWINPUTDEVICE d in registeredDevices)
+            int removed = 0, total = 0;
+            for (int i = registeredDevices.Count - 1; i >= 0; i--)
             {
+                RAWINPUTDEVICE d = registeredDevices[i];
+                // An exclusion cannot be removed (Windows answers error 1004, invalid flags). It does nothing
+                // without the page registration, which is removed below, and it is registered again together with it.
+                if ((d.dwFlags & RIDEV_EXCLUDE) != 0) continue;
+                total++;
                 RAWINPUTDEVICE[] r = new RAWINPUTDEVICE[1];
                 r[0].usUsagePage = d.usUsagePage;
                 r[0].usUsage = d.usUsage;
-                r[0].dwFlags = RIDEV_REMOVE | (d.usUsage == 0 ? RIDEV_PAGEONLY : 0);
+                r[0].dwFlags = RIDEV_REMOVE | (d.dwFlags & (RIDEV_PAGEONLY | RIDEV_EXCLUDE));
                 r[0].hwndTarget = IntPtr.Zero; // must be NULL when removing
                 if (RegisterRawInputDevices(r, 1, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)))) removed++;
                 else DebugLog("RAW INPUT could not remove page 0x" + d.usUsagePage.ToString("X4") + " usage 0x" + d.usUsage.ToString("X2") + ", error " + Marshal.GetLastWin32Error());
             }
-            DebugLog("RAW INPUT registrations removed: " + removed + " of " + registeredDevices.Count + " (display off)");
+            DebugLog("RAW INPUT registrations removed: " + removed + " of " + total + " (display off; exclusions stay but have no effect without the page registration)");
             registeredDevices.Clear();
         }
 

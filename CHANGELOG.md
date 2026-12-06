@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
+
+### Fixed
+
+- The display could stay on and never go to sleep while myGkeys was running (and, before 1.1.1, switch itself on). myGkeys registered for the whole vendor usage page `0xFF00` and for the pages `0x0C` and `0x0D` of every Logitech HID interface, so it also received the periodic reports of other interfaces (the keyboard's media-key interface, the mouse receiver ...). Windows appears to count every report that arrives through a raw-input registration as user input, which resets the idle timer. Now only the G-key interface is read: the vendor page is registered once and the other usages on it are excluded (`RIDEV_EXCLUDE`); the consumer and digitizer pages are no longer registered. The registrations are refreshed when USB devices are connected or removed. Confirmed on a G11 system: the display went to sleep after the set 60 seconds and stayed off for 16 minutes until the mouse was moved.
+
+### Added
+
+- With the debug log on, a line `INPUT: idle time was reset` is written whenever the system's idle time starts over, so it can be seen when and how often something resets the idle timer. Learn mode lists the registrations (`Register page ...`), including the excluded usages.
 
 ### Documentation
 

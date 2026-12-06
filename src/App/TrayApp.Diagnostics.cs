@@ -50,15 +50,40 @@ namespace myGkeys
             return unchecked(now - li.dwTime);
         }
 
+        System.Windows.Forms.Timer idleWatch;
+        long lastIdle = -1;
+
+        // With the debug log on: write a line whenever the system's idle time starts over from zero
+        // (any keyboard, mouse or other input). If the display never goes to sleep, this shows when and how often.
+        void StartIdleWatch()
+        {
+            if (idleWatch == null)
+            {
+                idleWatch = new System.Windows.Forms.Timer();
+                idleWatch.Interval = 2000;
+                idleWatch.Tick += delegate
+                {
+                    long idle = IdleMs();
+                    if (lastIdle >= 0 && idle >= 0 && idle < lastIdle)
+                        DebugLog("INPUT: idle time was reset (it had reached " + (lastIdle / 1000) + " s)");
+                    lastIdle = idle;
+                };
+            }
+            lastIdle = -1;
+            idleWatch.Start();
+        }
+
         void SetDebug(bool on)
         {
             if (!on)
             {
                 DebugLog("==== debug log stopped ====");
                 debugOn = false;
+                if (idleWatch != null) idleWatch.Stop();
                 return;
             }
             debugOn = true;
+            StartIdleWatch();
             DebugLog("==== debug log started: myGkeys " + AboutForm.VersionText() +
                 ", Windows " + Environment.OSVersion.Version +
                 ", display " + (displayOff ? "off" : "on") +
