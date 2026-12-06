@@ -34,7 +34,7 @@ Identifiers used by myGkeys: `HID<report id>:<byte>.<bit>`, e.g. `HID2:6.0`.
 
 The G-key interface has usage `0x00`. Windows rejects `RegisterRawInputDevices` for usage 0 unless the `RIDEV_PAGEONLY` flag is set, so myGkeys registers the whole usage page (`0xFF00`) with `RIDEV_INPUTSINK | RIDEV_PAGEONLY`. Reports are delivered to a hidden message-only window as `WM_INPUT`. Only devices whose name contains `VID_046D` are considered, and after calibration only the calibrated device (`VID_046D&PID_C225`).
 
-## M-key LEDs (unverified)
+## M-key LEDs
 
 The program tries to light the LED of the active mode with a HID feature report, modelled on the command used by open-source drivers for this keyboard family (libg15):
 
@@ -42,7 +42,7 @@ The program tries to light the LED of the active mode with a HID feature report,
 Feature report ID 2:  02 04 <~mask> 00      mask: bit 0 = M1, bit 1 = M2, bit 2 = M3
 ```
 
-It is sent with `HidD_SetFeature` to the calibrated `0xFF00` interface, padded to the feature report length reported by `HidP_GetCaps`. On the tested keyboard the call reported success. The LED behaviour itself has not been independently confirmed, so treat this as best effort.
+It is sent with `HidD_SetFeature` to the calibrated `0xFF00` interface, padded to the feature report length reported by `HidP_GetCaps`. On the tested G11 the call succeeds and the M1/M2/M3 lights switch when the mode changes. Other keyboards have not been tested.
 
 ## Logitech Gaming Software
 
@@ -62,7 +62,7 @@ After that change the same system kept the display off for more than 30 minutes 
 
 ## Report layout (G15 family)
 
-The G11 sends the same 9-byte report (report ID 2) as the Logitech G15 (version 1) as described by the Linux driver `hid-lg-g15`. Positions are `byte.bit`, counting the report ID as byte 0. All of these were also seen in a Learn-mode log of a G11, so they match the hardware:
+The G11 sends the same 9-byte report (report ID 2) as the Logitech G15 (version 1) as described by the Linux driver `hid-lg-g15`. Positions are `byte.bit`, counting the report ID as byte 0. The calibration of a G11 produced exactly these positions for all 22 keys, so they match the hardware:
 
 | Key | Position | Key | Position | Key | Position |
 |---|---|---|---|---|---|
@@ -83,4 +83,4 @@ myGkeys accepts G/M/MR signals only from the HID collection with usage page `0xF
 
 In its default state the keyboard also sends ordinary keystrokes for the G-keys, from the keyboard collection of the G-key USB device (`PID_C225`, `MI_00`): G1-G12 send **F1-F12** (scan codes `0x3B`-`0x44`, `0x57`, `0x58`) and G13-G18 send **1-6** (`0x02`-`0x07`). This was observed in a Learn-mode log after Logitech Gaming Software had been uninstalled: each `HID` line was preceded by a `RAWKEY` line from the same press.
 
-The emulation is switched off with a single HID **output report**: report ID `0x02` followed by 18 bytes of `0x00` (19 bytes in all), sent to the vendor-defined collection (usage page `0xFF00`, usage `0x00`). This is what Logitech's software did at start-up, and what the Linux driver does for the G15. myGkeys sends it with `HidD_SetOutputReport` (and with `WriteFile` if that fails), using the report length that `HidP_GetCaps` reports. The driver notes that the keyboard can ignore the report in some situations, so myGkeys repeats it a few times. The setting is lost when the keyboard loses power, so myGkeys sends the command again at start, after the display or computer wakes up, after USB device changes, and whenever a keystroke from the G-key device shows that the emulation is on.
+The emulation is switched off with a single HID **output report**: report ID `0x02` followed by 18 bytes of `0x00` (19 bytes in all), sent to the vendor-defined collection (usage page `0xFF00`, usage `0x00`). This is what Logitech's software did at start-up, and what the Linux driver does for the G15. myGkeys sends it with `HidD_SetOutputReport` (and with `WriteFile` if that fails), using the report length that `HidP_GetCaps` reports. On the tested G11 `HidD_SetOutputReport` did not succeed, while `WriteFile` with 19 bytes did (Learn mode: `ok (WriteFile, 19 bytes)`), and the keystrokes stopped afterwards. The driver notes that the keyboard can ignore the report in some situations, so myGkeys repeats it a few times. The setting is lost when the keyboard loses power, so myGkeys sends the command again at start, after the display or computer wakes up, after USB device changes, and whenever a keystroke from the G-key device shows that the emulation is on.

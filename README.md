@@ -41,7 +41,7 @@ A small Windows tray program that gives the **G-keys (G1–G18)** of a **Logitec
 | Calibration wizards | Learns which signal each G/M/MR key sends and ignores "noise" bits some keyboards send |
 | Learn mode | A live log of key presses and raw HID reports, with a *Copy all* button for bug reports |
 | Start with Windows | Optional, from the tray menu |
-| M-key LEDs | Best effort: tries to light the M1/M2/M3 LED for the active mode |
+| M-key LEDs | Lights the M1/M2/M3 LED of the active mode (confirmed on a G11) |
 | Works without Logitech software | Tells the keyboard to stop sending F1-F12 and 1-6 for the G-keys (the setup that Logitech's software did when it started), so no other software is needed |
 | Display-off protection | Stops listening to the keyboards' HID interfaces while the display is off and ignores stray G/M/MR signals, so they cannot wake it up |
 | Debug log | Optional, from the tray menu: records what the keyboard and Windows power notifications do, to find out why a screen wakes up |
@@ -180,7 +180,7 @@ The full reference (key names, shortcut syntax, macro syntax, resolution order) 
 * **It works only sometimes.** Run **Calibrate G-keys...** again and press each key as one short press. The wizard removes "noise" bits that some keyboards send together with real key presses.
 * **Mode does not change with M1–M3.** Run **Calibrate M-keys and MR...**. As a workaround, give any key the action `mode: next`.
 * **An action does not work in an elevated (administrator) program.** Windows does not let a normal program send keystrokes to an elevated window. Run myGkeys as administrator if you need that.
-* **The M-key LEDs do not follow the mode.** The LED command is best effort. The mode itself (shown in the tray icon) still works. Learn mode prints the LED result on its first lines.
+* **The M-key LEDs do not follow the mode.** The LED command works on the tested G11 but may behave differently on other keyboards. The mode itself (shown in the tray icon) still works. Learn mode prints the LED result on its first lines.
 * **The screen switches on by itself after it was turned off.** Since version 1.1.1 myGkeys stops listening to the keyboards' HID interfaces while the display is off, and ignores G/M/MR signals for about two seconds after it is back on. (A debug log from an affected system showed a report from the keyboard's second USB function arriving at the exact moment the display woke up.) If it still happens:
   1. Exit myGkeys from the tray menu and check whether the screen still wakes up. If it does, the cause is not myGkeys (for example a USB device or Windows itself).
   2. Start myGkeys, choose **Write debug log (diagnostics)** in the tray menu, turn the display off, and wait until it wakes up by itself. Then open `%APPDATA%\myGkeys\debug.log` (menu **About myGkeys... → Open settings folder**).
@@ -194,6 +194,7 @@ The full reference (key names, shortcut syntax, macro syntax, resolution order) 
 * **Normal keys** (such as `F13`, and the keys recorded in a macro) use a low-level keyboard hook (`WH_KEYBOARD_LL`).
 * **Output** (text, shortcuts, macros) is sent with `SendInput`. Text is sent as Unicode, so any character works regardless of the keyboard layout.
 * **M-key LEDs** are set with `HidD_SetFeature`.
+* **Keyboard setup:** at start (and after wake-up or USB changes) myGkeys sends the keyboard one HID output report (report ID 2 followed by 18 zero bytes), so that the G-keys stop typing F1-F12 and 1-6.
 
 Details of what was observed on the G11 are in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
@@ -213,7 +214,7 @@ myGkeys/
 ├── CHANGELOG.md
 ├── docs/
 │   ├── CONFIGURATION.md    Configuration file reference
-│   └── PROTOCOL.md         What the G11 sends (observed), LED command
+│   └── PROTOCOL.md         What the G11 sends (observed), LED command, F-key switch-off command
 └── src/
     ├── Program.cs                      Entry point, single-instance check
     ├── Properties/AssemblyInfo.cs      Assembly metadata
@@ -266,10 +267,10 @@ myGkeys has **no external libraries and no NuGet packages**.
 ## Known limitations
 
 * Windows only. Tested with one Logitech G11 only.
-* The command that switches off the F1-F12 emulation is the one used for the Logitech G15 by the open-source Linux driver (the G11 is the same design without the LCD). If it does not work on your keyboard, Learn mode and the debug log show the error from Windows.
+* The command that switches off the F1-F12 emulation is the one used for the Logitech G15 by the open-source Linux driver (the G11 is the same design without the LCD). Confirmed on one G11, where Windows accepted it as a 19-byte write to the G-key interface. If it does not work on your keyboard, Learn mode and the debug log show the error from Windows.
 * Macros do not record pauses or mouse actions.
 * While recording, the keys you type are not blocked from reaching the active window.
-* The LED command is a best-effort guess based on the protocol used by the older Logitech software; whether the LEDs actually change has not been independently confirmed.
+* The M-key LED command is based on the protocol used by the older Logitech software. It is confirmed on one G11 (the lights follow the active mode), but not on other keyboards.
 * Signals from the G/M/MR keys are ignored while the display is off (and for about two seconds after), so these keys cannot be used to do something with the screen off.
 * The user interface is English only (see *Adding a language*).
 

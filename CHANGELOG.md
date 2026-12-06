@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Documentation
+
+- README and `docs/PROTOCOL.md`: the M-key LEDs are confirmed on a G11 (the lights follow the active mode). The README now also describes the keyboard set-up command that switches off the F1-F12 emulation of the G-keys.
+
 ## 1.2.0
 
 ### Fixed
@@ -15,7 +21,7 @@
 
 ### Notes
 
-- This is the first version that sends this command. If it does not work on your keyboard, the Windows error code is shown in Learn mode and in the debug log.
+- Confirmed on a Logitech G11: Windows accepts the command as a 19-byte write to the G-key interface (`G-key F1-F12 emulation switch-off: ok (WriteFile, 19 bytes)` in Learn mode), and the G-keys then stop sending F1-F12 and 1-6. If it does not work on your keyboard, the Windows error code is shown in Learn mode and in the debug log.
 
 ## 1.1.2
 
